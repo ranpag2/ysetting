@@ -174,14 +174,14 @@ Urutan `apply` (tiap langkah independen; hasil dikumpulkan dalam `ApplyReport` y
 - File belum ada → dibuat lengkap (semua section dasar), jangan membuat file parsial.
 - Tulis atomik, dan hanya bila isi berubah.
 
-### 6.2 Palet (B)
+### 6.2 Palet (B) [PLANNED]
 
 - `ysetting.conf` dimiliki penuh oleh modul (boleh ditimpa).
 - Dihasilkan dari palet kanonik sesuai `light`/`dark`; ketiga state (`active`, `inactive`, `disabled`) diturunkan dengan aturan tetap (inactive = active; disabled = active dengan kontras turun) yang didefinisikan di `model.md`.
 - `custom_palette=true` dan `color_scheme_path` menunjuk ke berkas ini.
 - Bila warna kustom dimatikan: `custom_palette=false`, `color_scheme_path` dikosongkan; berkas `ysetting.conf` dibiarkan.
 
-### 6.3 QSS (C)
+### 6.3 QSS (C) [PLANNED]
 
 - `ysetting.qss` dimiliki penuh oleh modul.
 - `[Interface] stylesheets` adalah **daftar** yang dapat berisi entri milik user. Modul hanya memastikan path `ysetting.qss` **ada** (atau **tidak ada** bila fitur dimatikan); entri lain dipertahankan urutannya.
@@ -261,6 +261,6 @@ Manual:
 ## 10. Informasi Tambahan 
 
 - **Qt 5**: [PLANNED].
-- **Warna Palet**: [PLANNED]
+- **Palet warna dan Widget**: `colors/ysetting.conf`, `ysetting.qss` [PLANNED]
 - **Aplikasi KDE** (`kdeglobals`/KColorScheme): Aplikasi yang tidak membaca `QT_QPA_PLATFORMTHEME` diabaikan, dalam hal ini qt6ct.
 - **Format font**: apakah qt6ct di Artix yang terpasang membaca string QFont (bukan `@Variant`)? Tentukan bedasarkan versi runtime.
