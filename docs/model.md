@@ -1,6 +1,6 @@
 # model.md
 
-Dokumen ini mendefinisikan **data** yang dikelola aplikasi: bentuk, nilai default, dan aturan validasinya. Cara data ini diterapkan ke sistem (GTK, Qt, WM, dst.) tidak dibahas di sini; lihat dokumen per menu di `menu/`.
+Dokumen ini mendefinisikan **data** yang dikelola aplikasi: bentuk, nilai default, dan aturan validasinya. Cara data ini diterapkan ke sistem (GTK, Qt, WM, dst.) tidak dibahas di sini; lihat dokumen per module di `module/`.
 
 ## 1. Prinsip
 
