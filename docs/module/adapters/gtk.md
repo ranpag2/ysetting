@@ -230,3 +230,7 @@ Manual (matriks):
 | aplikasi GTK3 | XWayland | nilai dari `settings.ini` |
 
 Verifikasi nilai di sisi sistem lewat dconf editor atau pembacaan GSettings.
+
+## 10. Informasi tambahan
+
+- **File CSS**: `ysetting-gtk.css` [PLANNED]
