@@ -28,11 +28,10 @@ Dokumen ini mendefinisikan **data** yang dikelola aplikasi: bentuk, nilai defaul
 
 | Modul (`config/`) | Tabel TOML | Tipe Rust | Cakupan |
 |---|---|---|---|
-| `color.rs` | `[color]` | `ColorConfig` | color scheme, color_theme |
-| `color.rs` | `[color_palette]` | `ColorPaletteConfig` | [PLANNED] |
+| `theme.rs` | `[theme]` | `ThemeConfig` | color scheme, theme |
+| `theme.rs` | `[color_palette]` | `ColorPaletteConfig` | [PLANNED] |
 | `fonts.rs` | `[fonts]` | `FontsConfig` | font ui (sans), dokumen (sans-serif), dan monospace; antialiasing, hinting, rendering, subpiksel |
 | `icons.rs` | `[icons]` | `IconsConfig` | tema ikon; tema cursor, ukuran, dan kedip |
-| `application_style.rs` | `[application_style]` | `ApplicationStyleConfig` | widget style, window decoration style |
 | `mod.rs` | (root) | `Config` | menggabungkan semua tabel; muat/simpan; lokasi file |
 
 Tabel TOML berada di tingkat atas file, bukan di bawah tabel induk.
@@ -40,9 +39,9 @@ Tabel TOML berada di tingkat atas file, bukan di bawah tabel induk.
 ### 3.2 Contoh file dan nilai default
 
 ```toml
-[color]
+[theme]
 color_scheme = "light"
-color_theme = "Adwaita"
+theme = "Adwaita"
 
 [fonts]
 font = "Adwaita Sans 11"
@@ -61,10 +60,6 @@ cursor_blink = true
 cursor_blink_time = 1200
 cursor_blink_timeout = 10
 
-[application_style]
-widget_style = "Adwaita"
-window_decoration_style = "Adwaita"
-
 [color_palette]
 # [PLANNED]
 ```
@@ -76,22 +71,22 @@ window_decoration_style = "Adwaita"
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
-    pub color: ColorConfig,
+    pub color: ThemeConfig,
     pub fonts: FontsConfig,
     pub icons: IconsConfig,
     pub application_style: ApplicationStyleConfig,
 }
 
-// color.rs
+// theme.rs
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ColorScheme { Light, Dark }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct ColorConfig {
+pub struct ThemeConfig {
     pub color_scheme: ColorScheme,
-    pub color_theme: String,
+    pub theme: String,
 }
 
 // fonts.rs
@@ -134,14 +129,6 @@ pub struct IconsConfig {
     pub cursor_blink_time: u16,
     pub cursor_blink_timeout: u32,
 }
-
-// application_style.rs
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct ApplicationStyleConfig {
-    pub widget_style: String,
-    pub window_decoration_style: String,
-}
 ```
 
 Setiap tipe kategori mengimplementasikan `Default` dan `validate(&self) -> Result<()>`.
@@ -181,7 +168,7 @@ Aturan:
 
 ### 4.3 Field enum
 
-`ColorScheme`, `FontAntialiasing`, `FontHinting`, `FontRendering`, dan `FontRgbaOrder` tidak punya aturan di `validate()`: nilai di luar daftar varian sudah ditolak saat membaca TOML (menghasilkan `Error::Parse`, lihat §5). Daftar nilai valid ada di §3.
+`ColorScheme`, `FontAntialiasing`, `FontHinting`, `FontRendering`, dan `FontRgbaOrder` divalidasi di `validate()`: nilai di luar daftar varian diganti default saat membaca TOML (peringatan `Error::Parse`, lihat §5).
 
 ## 5. Perilaku muat dan simpan
 
@@ -226,5 +213,5 @@ Checklist menambah field:
 
 ## 8. Kontrak yang bergantung pada model ini
 
-- Setiap adapter menerima tipe kategori yang relevan (mis. `&ColorConfig`, `&IconsConfig`) yang sudah divalidasi, dan memanggil `validate()` lagi sebelum menulis ke target.
+- Setiap adapter menerima tipe kategori yang relevan (mis. `&ThemeConfig`, `&IconsConfig`) yang sudah divalidasi, dan memanggil `validate()` lagi sebelum menulis ke target.
 - Model tidak menyimpan rahasia (password, token). Data semacam itu tidak boleh ditambahkan ke file config kanonik.
