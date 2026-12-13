@@ -51,6 +51,7 @@ font_antialiasing = "grayscale"
 font_hinting = "slight"
 font_rendering = "automatic"
 font_sub_pixel = "rgb"
+font_lcd_filter = "none"
 
 [icons]
 icon_theme = "Adwaita"
@@ -106,6 +107,10 @@ pub enum FontRendering { Automatic, Manual }
 #[serde(rename_all = "lowercase")]
 pub enum FontSubPixel { Rgb, Bgr, Vrgb, Vbgr, None }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FontLcdFilter { Default, Legacy, Light, None }
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FontsConfig {
@@ -116,6 +121,7 @@ pub struct FontsConfig {
     pub font_hinting: FontHinting,
     pub font_rendering: FontRendering,
     pub font_sub_pixel: FontSubPixel,
+    pub font_lcd_filter: FontLcdFilter,
 }
 
 // icons.rs
@@ -168,7 +174,7 @@ Aturan:
 
 ### 4.3 Field enum
 
-`ColorScheme`, `FontAntialiasing`, `FontHinting`, `FontRendering`, dan `FontRgbaOrder` divalidasi di `validate()`: nilai di luar daftar varian diganti default saat membaca TOML (peringatan `Error::Parse`, lihat §5).
+`ColorScheme`, `FontAntialiasing`, ... divalidasi di `validate()`: nilai di luar daftar varian diganti default saat membaca TOML (peringatan `Error::Parse`, lihat §5).
 
 ## 5. Perilaku muat dan simpan
 
