@@ -3,23 +3,13 @@
 |||
 |---|---|
 | Kode | `crates/adapters/src/gtk.rs` |
-| Menu | Appearance → Colors, Fonts (sisi GTK), Icons, Application Style |
+| Menu | Appearance → Theme, Colors, Fonts (sisi GTK), Icons |
 | Target | GTK 3, GTK 4, aplikasi libadwaita |
 | Dependensi runtime | `glib2` (`libgio-2.so.0`), `dconf`, `gsettings-desktop-schemas`, `xdg-desktop-portal-gtk`, `gtk3` |
 | Dependensi rust | `gio-sys` raw binding FFI `libgio-2.so.0` |
+| Tujuan | Menerjemahkan config kanonik (`model.md`: theme, colors, fonts, icons) menjadi semua mekanisme yang dipakai GTK. |
 
-## 1. Tujuan dan batas
-
-Menerjemahkan config kanonik (`model.md`: colors, fonts, icons, application_style) menjadi semua mekanisme yang dipakai GTK.
-
-Bukan tanggung jawab modul ini:
-
-- rendering/hinting font dan daftar font → `adapters/fontconfig.md`
-- cursor di compositor dan XWayland (env `XCURSOR_*`, `index.theme`) → `adapters/cursor.md`
-- Qt → `adapters/qt.md`
-- window decoration yang digambar compositor → `adapters/wm/*.md`
-
-## 2. Mekanisme target
+## 1. Mekanisme target
 
 GTK tidak punya satu tempat penyimpanan. Ada enam sumber:
 
@@ -44,7 +34,7 @@ Urutan pencarian CSS tema oleh GTK: `$XDG_DATA_HOME/themes/<tema>/gtk-<versi>/`,
 
 Tidak ada satu jalur yang berlaku di semua kombinasi, modul ini **menulis ke A, B, dan E sekaligus**. Portal (C) tidak ditulis langsung: `xdg-desktop-portal-gtk` mengambil nilainya dari GSettings (B), jadi menulis B otomatis mengubah C.
 
-## 3. Pemetaan field
+## 2. Pemetaan field
 
 Nama field final ada di `model.md`.
 
@@ -65,16 +55,9 @@ Nama field final ada di `model.md`.
 | fonts.font_rendering || `font-rendering` ||
 | color_palette.* | [PLANNED] | [PLANNED] | via file CSS (E) |
 
-Pemetaan `color_scheme`:
+## 3. Membaca dari sistem
 
-| Kanonik | GSettings | `settings.ini` |
-|---|---|---|
-| `light` | `prefer-light` (jika ditolak schema: `default`) | `gtk-application-prefer-dark-theme=false` |
-| `dark` | `prefer-dark` | `gtk-application-prefer-dark-theme=true` |
-
-## 4. Membaca dari sistem
-
-### 4.1 Deteksi runtime
+### 3.1 Deteksi runtime
 
 Target ditulis hanya jika runtime-nya ada:
 
@@ -85,7 +68,7 @@ Target ditulis hanya jika runtime-nya ada:
 
 Tidak terpenuhi → target dilewati; bukan error.
 
-### 4.2 Nilai efektif
+### 3.2 Nilai efektif
 
 Untuk menampilkan nilai di UI dan mendeteksi perbedaan dengan config kanonik. Urutan baca (yang pertama ada dipakai):
 
@@ -100,7 +83,7 @@ Peringatan yang dihasilkan modul (informasi untuk UI, bukan penghalang):
 - nilai GSettings ≠ `settings.ini` ≠ config kanonik → ubah (diam diam) semua menjadi nilai seperti GSettings 
 - nilai dari sistem diluar aturan → ubah (diam diam) semua menjadi nilai default
 
-### 4.3 Penemuan tema dan ikon (discovery)
+### 3.3 Penemuan tema dan ikon (discovery)
 
 Pemindaian direktori (hanya baca file, tanpa shell):
 
@@ -115,7 +98,7 @@ Hasil: daftar `{ nama, path, dukung gtk3, dukung gtk4, ada varian gelap }`. Daft
 
 Nama tema yang dipilih tapi tidak ditemukan menjadi error validasi; UI menampilkan peringatan.
 
-## 5. Menerapkan
+## 4. Menerapkan
 
 Urutan `apply` (tiap langkah independen, hasilnya dikumpulkan dalam laporan per target):
 
@@ -125,7 +108,7 @@ Urutan `apply` (tiap langkah independen, hasilnya dikumpulkan dalam laporan per 
 4. Tulis GSettings (B).
 5. Tulis file CSS (E) bila diperlukan. [PLANNED]
 
-### 5.1 `settings.ini` (A)
+### 4.1 `settings.ini` (A)
 
 - Tulis ke `gtk-3.0/settings.ini` dan `gtk-4.0/settings.ini` (masing-masing hanya jika runtime versinya ada).
 - Section `[Settings]`. Hanya key yang dikelola diubah: lihat §3.
@@ -133,13 +116,13 @@ Urutan `apply` (tiap langkah independen, hasilnya dikumpulkan dalam laporan per 
 - Idempoten: menerapkan dua kali menghasilkan isi file yang sama; file tidak ditulis ulang bila isinya tidak berubah.
 - Tulis atomik (file sementara → fsync → rename).
 
-### 5.2 GSettings (B)
+### 4.2 GSettings (B)
 
 - Akses lewat libgio (`g_settings_*`), bukan CLI.
 - **Cek schema dulu** sebelum membuat objek `Settings`: membuat `Settings` untuk schema yang tidak terpasang membuat proses abort, bukan mengembalikan error.
 - Baca nilai sekarang; **tulis hanya yang berbeda** (menghindari sinyal perubahan yang tidak perlu).
 
-### 5.3 File CSS (E) [PLANNED]
+### 4.3 File CSS (E) [PLANNED]
 
 Prinsip: `gtk.css` milik user **tidak pernah ditimpa**. Modul memiliki file sendiri dan menyambungkannya lewat satu blok terkelola.
 
@@ -160,19 +143,19 @@ Blok terkelola di `gtk.css` (isi di luar penanda tidak disentuh):
 
 Hal yang sama berlaku untuk `gtk-3.0/`. Penulisan blok mengikuti aturan merge yang sama dengan §6.1 (buat file bila belum ada, ganti blok bila sudah ada, atomik).
 
-## 6. Kegagalan dan kasus tepi
+## 5. Kegagalan dan kasus tepi
 
 | Kasus | Perilaku |
 |---|---|
 | `settings.ini` tidak terbaca / bukan UTF-8 | error untuk target itu; file **tidak** ditimpa |
 | Nilai mengandung newline/karakter kontrol | ditolak validasi (mencegah penyisipan key ke INI/CSS); peringatan di UI |
-| `settings.ini` atau `gtk.css` adalah symlink (dotfiles manager) | perilaku rename atomik menggantikan symlink, resolv pathnya dahulu |
+| `settings.ini` atau `gtk.css` adalah symlink | perilaku rename atomik menggantikan symlink, resolv pathnya dahulu |
 | `gtk.css` milik user ada tanpa blok terkelola | blok ditambahkan di akhir file; isi lama utuh |
 | Beberapa section `[Settings]` | key terkelola ditulis di yang pertama; duplikat di berikutnya dibuang |
 | `GTK_THEME` di lingkungan | peringatan di UI; tidak diubah |
 | Format key GTK3-only dibaca GTK4 | diabaikan GTK4, tidak berbahaya |
 
-## 7. Antarmuka kode
+## 6. Antarmuka kode
 
 Tanda tangan indikatif; yang final ada di kode.
 
@@ -206,7 +189,7 @@ pub enum TargetResult { Written(PathBuf), AppliedGSettings(Vec<String>),
 
 Semua fungsi yang menyentuh filesystem menerima direktori dasar sebagai parameter (`config_home`, `SearchDirs`), tidak pernah mengasumsikan `~`.
 
-## 8. Pengujian
+## 7. Pengujian
 
 Otomatis (tanpa sistem asli):
 
