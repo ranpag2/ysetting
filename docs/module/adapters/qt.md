@@ -3,31 +3,20 @@
 | | |
 |---|---|
 | Kode | `crates/adapters/src/qt.rs` |
-| Menu | Appearance → Colors, Fonts (sisi Qt), Icons, Application Style |
-| Target | Qt 6 lewat platform theme **qt6ct**; style **Kvantum** (opsional). Qt 5 (qt5ct) di luar cakupan |
-| Dependensi runtime | `qt6-base`; `qt6ct` (platform theme); `kvantum` (opsional) |
+| Menu | Appearance → Theme, Colors, Fonts (sisi Qt), Icons |
+| Target | Qt 6 lewat platform theme **qt6ct**. Qt 5 (`qt5ct`) dan Kvantum di luar cakupan |
+| Dependensi runtime | `qt6-base`, `qt6ct` (semua opsional) |
+| Tujuan | Menerjemahkan config kanonik (`model.md`: color, fonts, icons, application_style) menjadi konfigurasi **qt6ct**, sehingga satu pilihan yang sama berlaku ke GTK dan Qt (lihat `gtk.md` untuk sisi GTK). |
 
-## 1. Tujuan dan batas
-
-Menerjemahkan config kanonik (`model.md`: color, fonts, icons, application_style) menjadi konfigurasi **qt6ct** dan **Kvantum**, sehingga satu pilihan yang sama berlaku ke GTK dan Qt (lihat `gtk.md` untuk sisi GTK).
-
-Bukan tanggung jawab modul ini:
-
-- Mengatur variabel lingkungan sesi (`QT_QPA_PLATFORMTHEME`, `QT_STYLE_OVERRIDE`, `QT_QPA_PLATFORM`) → `adapters/wm/*.md` (config compositor) atau `helper` (file sistem). Modul ini hanya **mendeteksi dan memperingatkan**.
-- Cursor (`XCURSOR_THEME`, `XCURSOR_SIZE`) → `adapters/cursor.md`. qt6ct tidak mengelola cursor.
-- Daftar dan rendering font → `adapters/fontconfig.md`.
-
-## 2. Mekanisme target
+## 1. Mekanisme target
 
 | # | Mekanisme | Lokasi | Dibaca oleh |
 |---|---|---|---|
 | A | Config qt6ct | `~/.config/qt6ct/qt6ct.conf`; bawaan sistem `/etc/xdg/qt6ct/qt6ct.conf` | plugin platform theme qt6ct |
-| B | Skema warna (palet) | `~/.config/qt6ct/colors/*.conf`; juga `~/.local/share/qt6ct/colors`, `/usr/share/qt6ct/colors` | qt6ct, dirujuk lewat `color_scheme_path` |
-| C | Style sheet (QSS) | `~/.config/qt6ct/qss/*.qss`; juga `~/.local/share/qt6ct/qss`, `/usr/share/qt6ct/qss` | qt6ct, dirujuk lewat `stylesheets` |
-| D | Config Kvantum | `~/.config/Kvantum/kvantum.kvconfig` (`[General]` → `theme=`) | style Kvantum |
-| E | Tema Kvantum | `~/.config/Kvantum/<T>/`, `~/.themes/<T>/Kvantum/`, `~/.local/share/themes/<T>/Kvantum/` (prioritas menurun), lalu instalasi sistem | style Kvantum |
-| F | Variabel lingkungan | `QT_QPA_PLATFORMTHEME`, `QT_STYLE_OVERRIDE`, `QT_QPA_PLATFORM` | Qt saat aplikasi mulai |
-| G | Plugin style Qt | folder plugin `styles/` milik Qt | Qt (sumber nama style yang valid) |
+| B | Skema warna (palet) | `~/.config/qt6ct/colors/*.conf`; `~/.local/share/qt6ct/colors`, `/usr/share/qt6ct/colors` | qt6ct, dirujuk lewat `color_scheme_path` |
+| C | Style sheet (QSS) | `~/.config/qt6ct/qss/*.qss`; `~/.local/share/qt6ct/qss`, `/usr/share/qt6ct/qss` | qt6ct, dirujuk lewat `stylesheets` |
+| D | Variabel lingkungan | `QT_QPA_PLATFORMTHEME`, `QT_STYLE_OVERRIDE`, `QT_QPA_PLATFORM` | Qt saat aplikasi mulai |
+| E | Plugin style Qt | folder plugin `styles/` milik Qt | Qt (sumber nama style yang valid) |
 
 Syarat kerja (dari F, **tidak ditulis modul ini**):
 
@@ -35,7 +24,6 @@ Syarat kerja (dari F, **tidak ditulis modul ini**):
 |---|---|---|
 | `QT_QPA_PLATFORMTHEME` | `qt6ct` | seluruh isi A, B, C diabaikan |
 | `QT_QPA_PLATFORM` | `wayland` (bila ingin Qt native Wayland) | Qt dapat jatuh ke XWayland |
-| `QT_STYLE_OVERRIDE` | `kvantum` (alternatif dari memilih Kvantum di qt6ct) | tidak perlu bila style dipilih lewat A |
 
 Format `qt6ct.conf` (INI gaya QSettings):
 
@@ -63,30 +51,27 @@ Kekhasan format yang harus ditangani:
 - Versi lama menyimpan font sebagai `@Variant(...)` (biner QDataStream). Versi baru memakai string QFont.
 - qt6ct dapat menulis ulang file ini sendiri (dari GUI-nya) dengan urutan/format berbeda.
 
-## 3. Prioritas efektif
+## 2. Prioritas efektif
 
 | Situasi | Hasil |
 |---|---|
 | `QT_QPA_PLATFORMTHEME≠qt6ct` | config qt6ct tidak berlaku sama sekali |
-| `style=kvantum*` di qt6ct | tampilan widget ditentukan Kvantum; `theme=` di D menentukan temanya |
 | `custom_palette=true` | palet dari `color_scheme_path` dipakai; `false` → palet bawaan style |
 | `stylesheets` terisi | QSS ditumpuk di atas style dan palet |
 | `QT_STYLE_OVERRIDE` diset | dapat mengalahkan `style` di qt6ct (sebaiknya tidak diset bersamaan) |
 
-Tidak ada tumpang tindih antar-file seperti pada GTK: tiap field punya **satu** rumah (§4).
+Tidak ada tumpang tindih antar-file seperti pada GTK: tiap field punya **satu** rumah (§3).
 
-## 4. Pemetaan field
+## 3. Pemetaan field
 
 Nama field final ada di `model.md`; kolom pertama indikatif.
 
 | Field kanonik | Target | Key / berkas |
 |---|---|---|
-| application_style.widget_style | A | `[Appearance] style` (mis. `Fusion`, `Breeze`, `kvantum`, `kvantum-dark`) |
-| application_style.kvantum_theme | D | `[General] theme` di `kvantum.kvconfig` (hanya bila `style` = `kvantum*`) |
+| theme.theme | A | `[Appearance] style` (mis. `Fusion`, `Breeze`, `kvantum`, `kvantum-dark`) |
 | icons.icon_theme | A | `[Appearance] icon_theme` |
-| icons.cursor_* | – | bukan di Qt (lihat `cursor.md`) |
 | fonts.font | A | `[Fonts] general` (string QFont) |
-| fonts.monospace (jika ada) | A | `[Fonts] fixed` |
+| fonts.monospace_font | A | `[Fonts] fixed` |
 | color.color_scheme + color.palette [PLANNED] | B, A | berkas `colors/ysetting.conf` + `[Appearance] custom_palette=true` + `color_scheme_path` |
 | color (penyesuaian tambahan) [PLANNED] | C, A | `qss/ysetting.qss` + entri di `[Interface] stylesheets` |
 
@@ -121,50 +106,47 @@ Jumlah slot bergantung versi (qt6ct/Qt lama: 20; Qt ≥ 6.6 menambah `Accent` �
 
 Konversi font Pango → string QFont: `"Sans 10"` → `"Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"` (famili, ukuran titik, lalu kolom tetap). Kata gaya dalam string Pango (`Bold`, `Italic`) belum dipetakan (§11).
 
-## 5. Membaca dari sistem
+## 4. Membaca dari sistem
 
-### 5.1 Deteksi runtime
+### 4.1 Deteksi runtime
 
 | Target | Kondisi tulis | Cara deteksi |
 |---|---|---|
 | A, B, C (qt6ct) | runtime Qt 6 terpasang | cek `libQt6Core.so.6` di direktori library standar |
 | Peringatan "platform theme tidak ada" | `qt6ct` tidak terpasang | cek `libqt6ct.so` di folder plugin `platformthemes/` |
-| D, E (Kvantum) | style Kvantum terpasang **dan** style yang dipilih `kvantum*` | cek plugin `styles/` berisi Kvantum |
 
 Runtime Qt 6 tidak ada → seluruh target Qt dilewati dan dilaporkan. Runtime ada tapi qt6ct tidak → file tetap ditulis (siap dipakai) dengan peringatan.
 
-### 5.2 Nilai efektif
+### 4.2 Nilai efektif
 
 Urutan baca: `qt6ct.conf` milik user → `/etc/xdg/qt6ct/qt6ct.conf` → default. Peringatan untuk UI:
 
 - `QT_QPA_PLATFORMTHEME` tidak berisi `qt6ct` pada lingkungan proses (konfig Qt tidak akan berlaku untuk aplikasi baru)
 - `QT_STYLE_OVERRIDE` terdeteksi (dapat mengalahkan `style`)
-- nilai efektif ≠ config kanonik
+- nilai efektif ≠ config kanonik, ubah config kanonik menjadi nilai efektif
 - `stylesheets` berisi entri milik user selain milik modul (informasi)
 
 Catatan: yang dapat dibaca hanya lingkungan **proses ini**, bukan lingkungan sesi aplikasi lain; perlakukan sebagai petunjuk, bukan kepastian.
 
-### 5.3 Penemuan (discovery)
+### 4.3 Penemuan (discovery)
 
 | Jenis | Sumber | Sah jika |
 |---|---|---|
-| Style Qt | nama bawaan (`Fusion`, `Windows`) + berkas di folder plugin `styles/` + `kvantum`, `kvantum-dark` bila Kvantum ada | nama bawaan selalu; plugin: berkas `.so` berisi style |
-| Tema Kvantum | folder E | berisi `<T>.kvconfig` dan `<T>.svg`; nama sama → prioritas terbaik menang |
+| Style Qt | nama bawaan (`Fusion`, `Windows`) | nama bawaan selalu; plugin: berkas `.so` berisi style |
 | Skema warna qt6ct | folder B (urutan prioritas) | berkas `.conf` dengan `[ColorScheme]` |
-| Tema ikon | sama dengan `gtk.md` §5.3 (berkas `index.theme`) | |
+| Tema ikon | `$XDG_DATA_HOME/icons`, `~/.icons`, `$XDG_DATA_DIRS/icons` | ada `index.theme` dengan `[Icon Theme]`; sembunyikan jika `Hidden=true` |
 
-## 6. Menerapkan
+## 5. Menerapkan
 
-Urutan `apply` (tiap langkah independen; hasil dikumpulkan dalam `ApplyReport` yang sama dengan `gtk.md`):
+Urutan `apply` (tiap langkah independen; hasil dikumpulkan dalam `ApplyReport`):
 
 1. Validasi config.
-2. Deteksi runtime (§5.1).
+2. Deteksi runtime (§4.1).
 3. Tulis palet `colors/ysetting.conf` (B).
 4. Tulis QSS `qss/ysetting.qss` (C), bila ada penyesuaian warna tambahan.
 5. Merge `qt6ct.conf` (A).
-6. Merge `kvantum.kvconfig` (D), hanya bila `style` = `kvantum*`.
 
-### 6.1 `qt6ct.conf` (A)
+### 5.1 `qt6ct.conf` (A)
 
 - Merge **per baris**, tidak membaca-lalu-menulis-ulang seluruh file lewat parser: format, urutan, dan section lain (`[Interface]`, `[PaletteEditor]`, dst.) milik user/qt6ct harus utuh.
 - Key terkelola: `[Appearance]` `style`, `icon_theme`, `custom_palette`, `color_scheme_path`; `[Fonts]` `general`, `fixed`; `[Interface]` `stylesheets` (hanya entri milik modul, lihat §6.3).
@@ -174,43 +156,33 @@ Urutan `apply` (tiap langkah independen; hasil dikumpulkan dalam `ApplyReport` y
 - File belum ada → dibuat lengkap (semua section dasar), jangan membuat file parsial.
 - Tulis atomik, dan hanya bila isi berubah.
 
-### 6.2 Palet (B) [PLANNED]
+### 5.2 Palet (B) [PLANNED]
 
 - `ysetting.conf` dimiliki penuh oleh modul (boleh ditimpa).
 - Dihasilkan dari palet kanonik sesuai `light`/`dark`; ketiga state (`active`, `inactive`, `disabled`) diturunkan dengan aturan tetap (inactive = active; disabled = active dengan kontras turun) yang didefinisikan di `model.md`.
 - `custom_palette=true` dan `color_scheme_path` menunjuk ke berkas ini.
 - Bila warna kustom dimatikan: `custom_palette=false`, `color_scheme_path` dikosongkan; berkas `ysetting.conf` dibiarkan.
 
-### 6.3 QSS (C) [PLANNED]
+### 5.3 QSS (C) [PLANNED]
 
 - `ysetting.qss` dimiliki penuh oleh modul.
 - `[Interface] stylesheets` adalah **daftar** yang dapat berisi entri milik user. Modul hanya memastikan path `ysetting.qss` **ada** (atau **tidak ada** bila fitur dimatikan); entri lain dipertahankan urutannya.
 - Daftar kosong ditulis `@Invalid()` bila format berkas yang ada memakainya.
 - QSS tidak mengubah `QPalette`; aplikasi yang tidak menata widgetnya lewat style sheet tetap memakai palet B. Karena itu QSS hanya untuk penyesuaian tambahan, bukan pengganti palet (§11).
 
-### 6.4 Kvantum (D)
-
-- Merge `[General] theme=<nama>`; section lain (mis. daftar tema per-aplikasi) tidak disentuh.
-- Tema harus ada di folder E; bila tidak ditemukan → dilaporkan, tidak ditulis.
-- Varian gelap dipilih lewat nama style `kvantum-dark` di A, bukan lewat file D.
-
-## 7. Kegagalan dan kasus tepi
+## 6. Kegagalan dan kasus tepi
 
 | Kasus | Perilaku |
 |---|---|
-| Runtime Qt 6 tidak ada | semua target Qt dilewati, dilaporkan |
 | qt6ct tidak terpasang | file tetap ditulis; peringatan "platform theme tidak ada" |
-| `QT_QPA_PLATFORMTHEME` bukan `qt6ct` | peringatan; tidak diubah |
 | `qt6ct.conf` rusak / tidak terbaca | error untuk target itu; tidak ditimpa |
-| `qt6ct.conf` dengan format font `@Variant` | dikonversi ke string saat font diubah; selain itu tidak disentuh |
 | Nilai mengandung newline/karakter kontrol | ditolak validasi (mencegah penyisipan key) |
 | Nama font Pango tak terurai (tanpa ukuran) | error validasi; berkas tidak ditulis |
-| Tema Kvantum tidak ada | D dilewati, dilaporkan |
 | Path berisi koma atau kutip | di-escape sesuai aturan QSettings, atau ditolak bila tak aman |
-| Berkas berupa symlink (dotfiles) | sama seperti `gtk.md` §7 |
+| Berkas berupa symlink (dotfiles) | perilaku rename atomik menggantikan symlink, resolv pathnya dahulu |
 | Konfigurasi tak lengkap | laporan komunitas menyebut aplikasi Qt dapat crash pada qt6ct versi tertentu bila config rusak; selalu tulis config lengkap dan valid |
 
-## 8. Antarmuka kode
+## 7. Antarmuka kode
 
 Tanda tangan indikatif.
 
@@ -235,7 +207,7 @@ pub fn apply(cfg: &…, env: &Environment) -> Result<ApplyReport>;
 
 Semua fungsi yang menyentuh filesystem menerima direktori dasar sebagai parameter.
 
-## 9. Pengujian
+## 8. Pengujian
 
 Otomatis:
 
@@ -258,9 +230,9 @@ Manual:
 | aplikasi Qt6 dengan `style=kvantum` | Wayland | tema Kvantum terbaca |
 | aplikasi Qt6 tanpa `QT_QPA_PLATFORMTHEME` | Wayland | peringatan di UI muncul, tampilan tidak berubah |
 
-## 10. Informasi Tambahan 
+## 9. Informasi Tambahan 
 
 - **Qt 5**: [PLANNED].
+- **Kvantum**: [PLANNED]
 - **Palet warna dan Widget**: `colors/ysetting.conf`, `ysetting.qss` [PLANNED]
-- **Aplikasi KDE** (`kdeglobals`/KColorScheme): Aplikasi yang tidak membaca `QT_QPA_PLATFORMTHEME` diabaikan, dalam hal ini qt6ct.
-- **Format font**: apakah qt6ct di Artix yang terpasang membaca string QFont (bukan `@Variant`)? Tentukan bedasarkan versi runtime.
+- **Aplikasi KDE** (`kdeglobals`/KColorScheme): Aplikasi yang tidak membaca `QT_QPA_PLATFORMTHEME` diabaikan.
