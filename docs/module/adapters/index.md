@@ -3,8 +3,12 @@
 Kontrak dan aturan bersama untuk crate `ysettings-adapters`. Dokumen per adapter hanya memuat hal khusus untuk target itu.
 
 ## 1. Daftar adapter
-Tabel: adapter | dokumen | kode | target | field model yang dipakai | status.
-gtk, qt, fontconfig, wm (niri/labwc) [PLANNED]
+|||||
+|---|---|---|---|
+| adapter | dokumen | kode | target |
+| fontconfig | `fontconfig.md` | `crates/adapters/src/fontconfig.rs` | fontconfig |
+| gtk | `gtk.md` | `crates/adapters/src/gtk.rs` | GTK 3, GTK 4, aplikasi libadwaita |
+| qt | `qt.md` | `crates/adapters/src/qt.rs` | Qt 6 lewat platform theme `qt6ct` |
 
 ## 2. Kontrak umum
 - input: tipe kategori yang sudah divalidasi; `validate()` dipanggil lagi sebelum menulis
@@ -32,6 +36,7 @@ gtk, qt, fontconfig, wm (niri/labwc) [PLANNED]
 - urutan baca umum: sistem → file user → kanonik → default
 - peringatan untuk UI vs perubahan config kanonik
 - keputusan yang harus ditulis eksplisit: kapan sistem menang atas kanonik (lihat konflik dengan `model.md §1`)
+- Saat memuat, nilai efektif dari sistem menggantikan config kanonik. Alasannya, user bisa mengubah pengaturan di luar ysetting, sehingga sumber kebenaran adalah kondisi sistem saat ini. Adapter hanya melaporkan perbedaan ke UI.
 
 ## 7. Discovery
 - urutan direktori XDG, nama sama → yang pertama menang, `Hidden=true`

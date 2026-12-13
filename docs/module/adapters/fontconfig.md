@@ -6,7 +6,7 @@
 | Menu | Appearance → Fonts (font, font management) |
 | Target | fontconfig (dipakai hampir semua toolkit dan aplikasi di Linux) |
 | Metode | ABI `libfontconfig` (daftar/pencocokan/validasi) + file konfigurasi XML |
-| Dependensi runtime | `fontconfig` (`libfontconfig.so.1`), `freetype2` |
+| Dependensi runtime | `fontconfig` (`libfontconfig.so.1`), `freetype2`, `noto-fonts-emoji` |
 | Dependensi rust | `yeslogic-fontconfig-sys` raw binding FFI `fontconfig` |
 
 ## 1. Tujuan
@@ -78,13 +78,14 @@ Nama field final ada di `model.md`; kolom pertama indikatif.
 
 | Field kanonik | Target | Bentuk di fontconfig |
 |---|---|---|
-| fonts.font | B | alias `sans-serif` → `<prefer>` famili |
-| fonts.document_font | B | alias `serif` → `<prefer>` famili |
-| fonts.monospace_font | B | alias `monospace` → `<prefer>` famili |
+| fonts.font | B | alias `sans-serif` → `<prefer>` famili, famili dari FontSpec.families, urutan dipertahankan; ukuran tidak dipakai fontconfig |
+| fonts.document_font | B | alias `serif` → `<prefer>` famili, famili dari FontSpec.families, urutan dipertahankan; ukuran tidak dipakai fontconfig |
+| fonts.monospace_font | B | alias `monospace` → `<prefer>` famili, famili dari FontSpec.families, urutan dipertahankan; ukuran tidak dipakai fontconfig |
 | fonts.font_antialias | B | `antialias` (bool) |
 | fonts.font_hinting | B | `hinting` (bool); `hintstyle`: `hintnone`, `hintslight`, `hintmedium`, `hintfull` |
 | fonts.font_sub_pixel | B | `rgba`: `rgb`, `bgr`, `vrgb`, `vbgr`, `none` |
 | fonts.font_lcd_filter | B | `lcdfilter`: `lcddefault`, `lcdlight`, `lcdlegacy`, `lcdnone` |
+| fonts.font_fallback_global | B | `<match target="pattern">` → `<edit name="family" mode="append" binding="weak">` berisi tiap famili |
 
 Tata letak subpixel yang tidak umum (Pentile, RGBY, banyak panel OLED/ponsel/TV) tidak didukung fontconfig; untuk panel seperti itu gunakan `none`. Subpixel hanya berguna bila `antialias` aktif.
 
@@ -237,9 +238,11 @@ Hapus:
 Tanda tangan indikatif.
 
 ```rust
-// Tipe bersama (murni) -- dipakai juga oleh gtk.md dan qt.md
-pub struct FontSpec { pub family: String, pub size: f32, pub style: FontStyle }
-pub fn parse_pango(s: &str) -> Result<FontSpec>;          // "Sans 10"
+// core/src/config/fonts.rs (murni)
+pub struct FontSpec { pub families: Vec<String>, pub size: f32 }
+pub fn parse_font(s: &str) -> Result<FontSpec>;          // "Noto Sans, Adwaita Sans 11"
+pub fn parse_families(s: &str) -> Result<Vec<String>>;   // untuk font_fallback_global
+impl FontSpec { pub fn primary(&self) -> &str; pub fn to_pango(&self) -> String; }
 
 // Pembuatan konfigurasi (murni, mudah dites)
 pub fn render_conf(cfg: &FontsConfig) -> Result<String>;   // XML lengkap
@@ -270,7 +273,6 @@ Otomatis, tanpa library:
 - `render_conf`: tiap kombinasi field; field kosong tidak menghasilkan aturan; hasil sama untuk input sama (stabil); idempoten.
 - `xml_escape` dan penolakan karakter kontrol: famili berisi `<`, `&`, `"`, newline.
 - Validasi enum: `hintstyle`, `rgba`, `lcdfilter`.
-- `parse_pango`: `"Sans 10"`, famili dengan spasi, ukuran pecahan, tanpa ukuran → error.
 - `user_config_active`: dengan folder `etc` palsu.
 - Pasang/hapus dengan implementasi `Fontconfig` palsu: berkas tidak sah ditolak; nama sama tidak ditimpa; hapus di luar direktori user ditolak; berkas lain di direktori font tidak tersentuh.
 - Property test: `render_conf` selalu menghasilkan XML yang seimbang untuk nama famili apa pun.
@@ -289,8 +291,3 @@ Manual:
 | Pasang font user | muncul di daftar, dapat dipilih |
 | Hapus font user | hilang dari daftar |
 | Tanpa `50-user.conf` | peringatan muncul, tidak ada efek |
-
-## 10. Informasi tambahan
-
-- **Tambahan**: seperti `embeddedbitmap`, famili `emoji`, dan opsi per-famili. [PLANNED]
-- **Parser `FontSpec`**: ditaruh di modul ini; dipakai bersama `qt.md` (`pango_to_qfont`) dan `gtk.md`.

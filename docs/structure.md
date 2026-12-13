@@ -26,15 +26,17 @@ ysetting/
 │       └── org.local.ysetting.policy  satu action per aksi helper
 ├── packaging/
 │   └── artix/
-│       └── PKGBUILD                   depends/optdepends: lihat packaging.md
+│       └── PKGBUILD
 └── crates/
     ├── core/                          package ysettings-core          (library)
     │   └── src/
     │       ├── lib.rs                 re-export Config/Error/Result, const APP_NAME
     │       ├── error.rs               Error, Result (error terpusat, tanpa panic)
-    │       ├── fsutil.rs              write_atomic, operasi file lain
+    │       ├── fsutil.rs              operasi filesystem; write, read
     │       ├── ipc.rs                 HelperRequest / HelperResponse (varian sempit)
-    │       ├── ffi.rs                 unsafe code ffi binding
+    │       ├── ffi/                   unsafe code ffi binding
+    │       │   ├──gio.rs
+    │       │   └──fonconfig.rs
     │       └── config/                userspace configuration
     │           ├── mod.rs             Config, load_from/save_to, config_home, config_file
     │           ├── media_theme.rs     [PLANNED] wallpaper, splashscreen
@@ -53,7 +55,7 @@ ysetting/
     │           ├── niri.rs
     │           └── labwc.rs
     │
-    ├── sys-ipc/                       package settings-sys-ipc       (library, tanpa root)
+    ├── sys-ipc/                       package ysettings-sys-ipc       (library, tanpa root)
     │   └── src/
     │       ├── network/
     │       │   ├── nm.rs              wifi, plane mode, VPN profil (NetworkManager via D-Bus)
@@ -98,7 +100,7 @@ Catatan: rincian metode per menu (siapa memakai file, D-Bus, atau FFI) ada di `m
 | `crates/sys-ipc` | `ysettings-sys-ipc` → `ysettings_sys_ipc` | library |
 | `crates/helper` | `ysettings-helper` | binary root, di-install ke `/usr/lib/ysetting/` |
 
-- Nama package `settings-core`, **bukan** `core`, karena `core` bentrok dengan crate bawaan Rust.
+- Nama package `ysettings-core`, **bukan** `core`, karena `core` bentrok dengan crate bawaan Rust.
 - Dependensi bersama dideklarasikan sekali di `[workspace.dependencies]` (`serde`, `toml`, `thiserror`, `clap`, dan crate internal), lalu dipakai dengan `xxx.workspace = true`.
 
 ## 4. Arah dependensi

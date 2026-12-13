@@ -41,15 +41,15 @@ Nama field final ada di `model.md`.
 | Field kanonik | `settings.ini` (A) | GSettings (B) | Catatan |
 |---|---|---|---|
 | theme.color_scheme | `gtk-application-prefer-dark-theme` (bool) | `color-scheme` (`prefer-dark` / `prefer-light`) | GTK ≥ 4.20: key di A deprecated; nilai efektif datang dari portal → `gtk-interface-color-scheme` |
-| theme.theme  | `gtk-theme-name` | `gtk-theme` | tidak berefek di libadwaita |
+| theme.gtk_theme  | `gtk-theme-name` | `gtk-theme` | tidak berefek di libadwaita |
 | icons.icon_theme | `gtk-icon-theme-name` | `icon-theme` ||
-| icons.cursor_theme | `gtk-cursor-theme-name` | `cursor-theme` | sisi compositor/XWayland → `cursor.md` |
+| icons.cursor_theme | `gtk-cursor-theme-name` | `cursor-theme` ||
 | icons.cursor_size | `gtk-cursor-theme-size` | `cursor-size` (int) ||
 | icons.cursor_blink | `gtk-cursor-blink` | `cursor-blink` (bool) ||
 | icons.cursor_blink_time | `gtk-cursor-blink-time` | `cursor-blink-time` (int) ||
 | icons.cursor_blink_timeout | `gtk-cursor-blink-timeout` | `cursor-blink-timeout` (int) ||
-| fonts.font | `gtk-font-name` (format Pango, `"Sans 10"`) | `font-name` | berlaku juga GSettings: `monospace-font-name`, `document-font-name` |
-| fonts.font_antialiasing | `gtk-xft-antialias` (`1`/`0`) | `font-antialiasing` | `setting.ini` memakai bool; none = 0; selain none maka 1 |
+| fonts.font | `gtk-font-name` | `font-name` | string `FontSpec::to_pango()`; Pango memahami daftar famili berkoma. `document_font` dan `monospace_font` ke GSettings `document-font-name` dan `monospace-font-name` dengan format sama |
+| fonts.font_antialias | `gtk-xft-antialias` (`1`/`0`) | `font-antialiasing` | `settings.ini` memakai bool; none = 0; selain none maka 1 |
 | fonts.font_hinting | `gtk-xft-hinting` (`1`/`0`), `gtk-xft-hintstyle` | `font-hinting` | `gtk-xft-hintstyle` + prefix `hint`; contoh `hintfull` |
 | fonts.font_sub_pixel | `gtk-xft-rgba` | `font-rgba-order` ||
 | fonts.font_rendering || `font-rendering` ||
@@ -80,8 +80,8 @@ Untuk menampilkan nilai di UI dan mendeteksi perbedaan dengan config kanonik. Ur
 Peringatan yang dihasilkan modul (informasi untuk UI, bukan penghalang):
 
 - `GTK_THEME` terdeteksi di lingkungan proses → tema dipaksa env
-- nilai GSettings ≠ `settings.ini` ≠ config kanonik → ubah (diam diam) semua menjadi nilai seperti GSettings (ini perilaku import karena kemungkinan user mengubah sendiri tanpa ysetting, maka sumber kebenaran dari user)
-- nilai dari sistem diluar aturan → ubah (diam diam) semua menjadi nilai default
+- nilai GSettings ≠ `settings.ini` ≠ config kanonik → ubah (diam diam) semua menjadi nilai seperti GSettings (`index.md` §6)
+- nilai dari sistem di luar aturan → ubah (diam diam) semua menjadi nilai default
 
 ### 3.3 Penemuan tema dan ikon (discovery)
 

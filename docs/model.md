@@ -1,6 +1,6 @@
 # model.md
 
-Dokumen ini mendefinisikan **data** yang dikelola aplikasi: bentuk, nilai default, dan aturan validasinya. Cara data ini diterapkan ke sistem (GTK, Qt, WM, dst.) tidak dibahas di sini; lihat dokumen per module di `module/`.
+Dokumen ini mendefinisikan **data** yang dikelola aplikasi: bentuk, nilai default, dan aturan validasinya. Cara data ini diterapkan ke sistem (GTK, Qt, WM, dst.) tidak dibahas di sini; lihat dokumen per adapter di `module/adapters/index.md`.
 
 ## 1. Prinsip
 
@@ -30,7 +30,7 @@ Dokumen ini mendefinisikan **data** yang dikelola aplikasi: bentuk, nilai defaul
 |---|---|---|---|
 | `theme.rs` | `[theme]` | `ThemeConfig` | color scheme, theme |
 | `theme.rs` | `[color_palette]` | `ColorPaletteConfig` | [PLANNED] |
-| `fonts.rs` | `[fonts]` | `FontsConfig` | font ui (sans), dokumen (serif), dan monospace; antialiasing, hinting, rendering, subpiksel |
+| `fonts.rs` | `[fonts]` | `FontsConfig` | font ui (sans), dokumen (serif), dan monospace, masing-masing berupa daftar famili berkoma + ukuran; fallback global (famili tambahan untuk semua font); antialiasing, hinting, rendering, subpiksel |
 | `icons.rs` | `[icons]` | `IconsConfig` | tema ikon; tema cursor, ukuran, dan kedip |
 | `mod.rs` | (root) | `Config` | menggabungkan semua tabel; muat/simpan; lokasi file |
 
@@ -41,12 +41,14 @@ Tabel TOML berada di tingkat atas file, bukan di bawah tabel induk.
 ```toml
 [theme]
 color_scheme = "light"
-theme = "Adwaita"
+gtk_theme = "Adwaita"
+qt_style = "Fusion"
 
 [fonts]
 font = "Adwaita Sans 11"
 document_font = "Adwaita Sans 12"
 monospace_font = "Adwaita Mono 11"
+font_fallback_global = "Noto Fonts Emoji"
 font_antialias = "grayscale"
 font_hinting = "slight"
 font_rendering = "automatic"
@@ -86,7 +88,8 @@ pub enum ColorScheme { Light, Dark }
 #[serde(default)]
 pub struct ThemeConfig {
     pub color_scheme: ColorScheme,
-    pub theme: String,
+    pub gtk_theme: String,
+    pub qt_style: String,
 }
 
 // fonts.rs
@@ -113,10 +116,10 @@ pub enum FontLcdFilter { Default, Legacy, Light, None }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FontsConfig {
-    pub font: Vec<String>,
-    pub font_fallback: Vec<String>,
-    pub document_font: Vec<String>,
-    pub monospace_font: Vec<String>,
+    pub font: String,                  // "Famili[, Famili...] Ukuran"
+    pub document_font: String,
+    pub monospace_font: String,
+    pub font_fallback_global: String,  // "Famili[, Famili...]" (boleh kosong)
     pub font_antialias: FontAntialias,
     pub font_hinting: FontHinting,
     pub font_rendering: FontRendering,
@@ -150,7 +153,7 @@ Kegagalan selalu berupa `Error::InvalidValue { field, reason }`; tidak ada `pani
 
 ### 4.1 Aturan teks
 
-Berlaku untuk semua field bertipe `String`. Aturannya diterapkan seragam lewat satu fungsi validasi bersama, bukan disalin per modul.
+Berlaku untuk semua field bertipe `String` atau `Vec<String>` atau . Aturannya diterapkan seragam lewat satu fungsi validasi bersama, bukan disalin per modul.
 
 | Aturan | Alasan |
 |---|---|
@@ -170,11 +173,30 @@ Aturan ini adalah syarat keamanan, bukan sekadar kerapian. Field teks baru yang 
 Aturan:
 
 - Semua rentang ditegakkan oleh `validate()`.
-- Memperlebar atau mempersempit rentang adalah perubahan validasi (lihat §7: memperketat validasi dapat membuat file lama gagal dimuat).
+- Memperlebar atau mempersempit rentang adalah perubahan validasi
 
 ### 4.3 Field enum
 
 `ColorScheme`, `FontAntialias`, ... divalidasi di `validate()`: nilai di luar daftar varian diganti default saat membaca TOML.
+
+### 4.4 Field daftar font
+
+Field ini tetap `String` di config; hasil parse-nya (`FontSpec`, `Vec<String>`) hanya ada di memori.
+
+| Field | Format | Aturan |
+|---|---|---|
+| `font`, `document_font`, `monospace_font` | `Famili[, Famili...] Ukuran` | 1 sampai 8 famili; **ukuran wajib** di akhir, 1 ≤ n ≤ 144 (titik desimal boleh) |
+| `font_fallback_global` | `Famili[, Famili...]` | 0 sampai 8 famili; tanpa ukuran; kosong = tidak ada aturan |
+
+Aturan parse:
+
+- Ukuran adalah token terakhir (dipisah spasi) dari seluruh string. Sisanya dipecah di koma.
+- Tiap famili dipangkas spasi di kedua sisi. Famili kosong (`"A,,B"`) ditolak. Duplikat dibuang.
+- Hasil ditulis kembali dengan pemisah `", "`.
+- Kata gaya Pango (`Bold`, `Italic`) belum dipetakan (lihat `qt.md`).
+- Batas 255 byte dan aturan karakter kontrol di §4.1 berlaku untuk seluruh string.
+
+Keterbatasan: famili yang namanya berakhir angka (mis. `Source Sans 3`) hanya aman bila ukuran ada. `"Source Sans 3"` tanpa ukuran terbaca sebagai famili `Source Sans` ukuran 3. UI selalu menulis ukuran, jadi ini hanya risiko pada edit manual.
 
 ## 5. Perilaku muat dan simpan
 
@@ -187,7 +209,7 @@ Aturan:
 | TOML tidak valid, atau tipe/nilai enum salah (mis. `color_scheme = "biru"`) | `Error::Parse { field, reason }` | Ubah ke default lalu tulis |
 | Angka di luar jangkauan `u32` atau di luar rentang aturan | `Error::InvalidValue { field, reason }` | Ubah ke default lalu tulis |
 | TOML valid tapi melanggar aturan lain | `Error::InvalidValue { field, reason }` | Ubah ke default lalu tulis |
-| Gagal baca/tulis file | `Error::Io { path, source }` | Backup file lama lalu timpa dengan default |
+| Gagal baca file | `Error::Io { path, source }` | Backup file lama lalu timpa dengan default |
 
 `save_to` menulis seluruh model (`toml::to_string_pretty`) dan menimpa file kanonik secara atomik. Tidak ada tulis sebagian: file lama tetap utuh bila proses gagal di tengah.
 
@@ -206,7 +228,7 @@ Test `shipped_defaults_file_matches_code_defaults` memastikan keduanya sama. Men
 | Memindahkan field ke tabel lain | field lama diabaikan | pindah field lama ke tabel lain |
 | Mengganti nama field/varian, atau mengubah tipe | field lama diabaikan | pertahankan nama lama dengan `#[serde(alias = "...")]` |
 | Menghapus field | field lama diabaikan | aman  |
-| Memperketat validasi | file lama yang melanggar akan diubah nilai lama ke default | aman |
+| Memperketat validasi | nilai lama yang melanggar diganti default saat dimuat | tidak perlu langkah tambahan |
 
 Checklist menambah field:
 

@@ -3,12 +3,14 @@
 Pintu masuk dokumentasi. Isinya hanya peta: dokumen mana membahas apa, dan urutan membacanya.
 
 ## 1. Peta dokumen
-Tabel: dokumen | membahas | tidak membahas | status.
-- `structure.md`: letak file, nama, arah dependensi; tidak membahas skema atau gaya kode
-- `model.md`: skema config, default, validasi, aturan perubahan
-- `conventions.md`: aturan menulis kode (lint, error, unsafe/FFI, test)
-- `module/adapters/index.md`: kontrak dan aturan bersama semua adapter
-- Belum ada [PLANNED]: `packaging.md`, dokumen `sys-ipc`, `helper`, `wm`, `ui`
+
+|||
+|---|---|
+| dokumen | membahas |
+| `structure.md` | letak file, nama, arah dependensi |
+| `model.md` | skema config, default, validasi, aturan perubahan |
+| `conventions.md` | aturan menulis kode (lint, error, unsafe/FFI, test) |
+| `module/adapters/index.md` | kontrak dan aturan bersama semua adapter |
 
 ## 2. Urutan baca
 Per tujuan, bukan per nama file:

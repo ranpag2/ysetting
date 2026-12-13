@@ -6,7 +6,7 @@
 | Menu | Appearance → Theme, Colors, Fonts (sisi Qt), Icons |
 | Target | Qt 6 lewat platform theme **qt6ct** |
 | Dependensi runtime | `qt6-base`, `qt6ct` (semua opsional) |
-| Tujuan | Menerjemahkan config kanonik (`model.md`: color, fonts, icons, application_style) menjadi konfigurasi **qt6ct**, sehingga satu pilihan yang sama berlaku ke GTK dan Qt (lihat `gtk.md` untuk sisi GTK). |
+| Tujuan | Menerjemahkan config kanonik (`model.md`: theme, color, fonts, icons) menjadi konfigurasi **qt6ct** |
 
 ## 1. Mekanisme target
 
@@ -68,16 +68,18 @@ Nama field final ada di `model.md`; kolom pertama indikatif.
 
 | Field kanonik | Target | Key / berkas |
 |---|---|---|
-| theme.theme | A | `[Appearance] style` (mis. `Fusion`, `Breeze`, `kvantum`, `kvantum-dark`) |
+| theme.qt_style | A | `[Appearance] style` (mis. `Fusion`, `Breeze`, `kvantum`, `kvantum-dark`) |
 | icons.icon_theme | A | `[Appearance] icon_theme` |
 | fonts.font | A | `[Fonts] general` (string QFont) |
 | fonts.monospace_font | A | `[Fonts] fixed` |
-| theme.color_scheme + color.palette [PLANNED] | B, A | berkas `colors/ysetting.conf` + `[Appearance] custom_palette=true` + `color_scheme_path` |
+| theme.color_scheme + color_palette.* [PLANNED] | B, A | berkas `colors/ysetting.conf` + `[Appearance] custom_palette=true` + `color_scheme_path` |
 | color (penyesuaian tambahan) [PLANNED] | C, A | `qss/ysetting.qss` + entri di `[Interface] stylesheets` |
 
 Pemetaan `color_scheme`: `light` dan `dark` menghasilkan **isi palet berbeda** pada berkas B (qt6ct tidak punya sakelar terang/gelap sendiri; yang berubah adalah palet yang dirujuk). Palet diturunkan dari palet kanonik di `model.md`.
 
-Konversi font Pango → string QFont: `"Sans 10"` → `"Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"` (famili, ukuran titik, lalu kolom tetap). Kata gaya dalam string Pango (`Bold`, `Italic`) belum dipetakan (§11).
+Konversi font Pango → string QFont: `"Sans 10"` → `"Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"` (famili, ukuran titik, lalu kolom tetap). Kata gaya dalam string Pango (`Bold`, `Italic`) belum dipetakan.
+
+String QFont hanya memuat satu famili, jadi yang ditulis adalah families[0]; famili berikutnya dan font_fallback_global bekerja lewat fontconfig
 
 ## 4. Membaca dari sistem
 
@@ -122,7 +124,7 @@ Urutan `apply` (tiap langkah independen; hasil dikumpulkan dalam `ApplyReport`):
 ### 5.1 `qt6ct.conf` (A)
 
 - Merge **per baris**, tidak membaca-lalu-menulis-ulang seluruh file lewat parser: format, urutan, dan section lain (`[Interface]`, `[PaletteEditor]`, dst.) milik user/qt6ct harus utuh.
-- Key terkelola: `[Appearance]` `style`, `icon_theme`, `custom_palette`, `color_scheme_path`; `[Fonts]` `general`, `fixed`; `[Interface]` `stylesheets` (hanya entri milik modul, lihat §6.3).
+- Key terkelola: `[Appearance]` `style`, `icon_theme`, `custom_palette`, `color_scheme_path`; `[Fonts]` `general`, `fixed`; `[Interface]` `stylesheets` (hanya entri milik modul).
 - Key lain (mis. `standard_dialogs`, `toolbutton_style`, `wheel_scroll_lines`) tidak disentuh.
 - Nilai yang mengandung koma ditulis dengan tanda kutip; nilai dibaca dengan melepas kutip.
 - Bila font di berkas lama berformat `@Variant(...)`, ia diganti ke format string (versi qt6ct terpasang yang tidak membaca format string belum diverifikasi, §11).
@@ -161,13 +163,13 @@ Tanda tangan indikatif.
 
 ```rust
 // Pemetaan murni (mudah dites)
-pub fn pango_to_qfont(pango: &str) -> Result<String>;           // "Sans 10" -> "Sans,10,-1,5,400,..."
+pub fn spec_to_qfont(spec: &FontSpec) -> String;
 pub fn render_color_scheme(p: &Palette, scheme: ColorScheme, slots: usize) -> String;
 pub fn merge_qsettings_ini(existing: &str, edits: &[Edit]) -> String;   // Edit { section, key, value }
 pub fn merge_stylesheets(existing: &str, ours: &Path, enabled: bool) -> String;
 
 // Deteksi dan discovery
-pub fn detect_qt_runtime(dirs: &LibDirs) -> QtRuntime;     // qt6, qt6ct, kvantum
+pub fn detect_qt_runtime(dirs: &LibDirs) -> QtRuntime;     // qt6, qt6ct
 pub fn discover_qt_styles(dirs: &PluginDirs) -> Vec<String>;
 pub fn discover_qt6ct_schemes(dirs: &SearchDirs) -> Vec<SchemeInfo>;
 pub fn read_effective(config_home: &Path, etc: &Path) -> QtEffective;
@@ -188,7 +190,7 @@ Otomatis:
 - `render_color_scheme`: jumlah slot sesuai parameter, urutan peran, hasil `light` ≠ `dark`, format `#AARRGGBB`.
 - Round-trip: `render_color_scheme` → baca balik → warna sama.
 - Discovery dengan folder sementara: skema/tema sah dan tidak sah, nama ganda lintas direktori.
-- `apply` dengan runtime palsu: Qt 6 tidak ada → semua dilewati; Kvantum tidak ada → D dilewati dan A tetap ditulis.
+- `apply` dengan runtime palsu: Qt 6 tidak ada → semua dilewati.
 - Property test untuk merge INI: idempoten, key terkelola tepat satu kali per section, baris milik user tidak hilang.
 
 Manual:
