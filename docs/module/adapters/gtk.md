@@ -175,8 +175,9 @@ pub trait InterfaceSettings {
     fn set_string(&self, key: &str, value: &str) -> Result<()>;
     fn get_int(&self, key: &str) -> Result<Option<i32>>;
     fn set_int(&self, key: &str, value: i32) -> Result<()>;
+    fn get_bool(&self, key: &str) -> Result<Option<bool>>;
+    fn set_bool(&self, key: &str, value: bool) -> Result<()>;
 }
-
 pub fn discover_gtk_themes(dirs: &SearchDirs) -> Vec<ThemeInfo>;
 pub fn discover_icon_themes(dirs: &SearchDirs) -> Vec<IconThemeInfo>;
 pub fn read_effective(settings: &dyn InterfaceSettings, config_home: &Path) -> Effective;
