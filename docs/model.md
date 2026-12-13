@@ -47,7 +47,7 @@ theme = "Adwaita"
 font = "Adwaita Sans 11"
 document_font = "Adwaita Sans 12"
 monospace_font = "Adwaita Mono 11"
-font_antialiasing = "grayscale"
+font_antialias = "grayscale"
 font_hinting = "slight"
 font_rendering = "automatic"
 font_sub_pixel = "rgb"
@@ -93,7 +93,7 @@ pub struct ThemeConfig {
 // fonts.rs
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum FontAntialiasing { Grayscale, Rgba, None }
+pub enum FontAntialias { Grayscale, Rgba, None }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -117,7 +117,7 @@ pub struct FontsConfig {
     pub font: String,
     pub document_font: String,
     pub monospace_font: String,
-    pub font_antialiasing: FontAntialiasing,
+    pub font_antialias: FontAntialias,
     pub font_hinting: FontHinting,
     pub font_rendering: FontRendering,
     pub font_sub_pixel: FontSubPixel,
