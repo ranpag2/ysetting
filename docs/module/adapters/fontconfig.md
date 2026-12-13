@@ -7,9 +7,9 @@
 | Target | fontconfig (dipakai hampir semua toolkit dan aplikasi di Linux) |
 | Metode | ABI `libfontconfig` (daftar/pencocokan/validasi) + file konfigurasi XML |
 | Dependensi runtime | `fontconfig` (`libfontconfig.so.1`), `freetype2` |
-| Dependensi rust | `yeslogic-fontconfig-sys` binding FFI `fontconfig` |
+| Dependensi rust | `yeslogic-fontconfig-sys` raw binding FFI `fontconfig` |
 
-## 1. Tujuan dan batas
+## 1. Tujuan
 
 Fontconfig adalah **lapisan dasar** untuk font: ia menjawab "font apa yang terpasang", "famili apa yang dipilih untuk `sans-serif`/`monospace`", dan "bagaimana font dirender" (antialias, hinting, subpixel). Modul ini:
 
@@ -18,15 +18,7 @@ Fontconfig adalah **lapisan dasar** untuk font: ia menjawab "font apa yang terpa
 - mengelola font **milik user** (pasang/hapus);
 - memvalidasi nama font yang dipakai modul lain.
 
-Bukan tanggung jawab modul ini:
-
-| Hal | Dokumen |
-|---|---|
-| Font aplikasi GTK (`gtk-font-name`, GSettings `font-name`) | `gtk.md` |
-| Font aplikasi Qt (`[Fonts]` di `qt6ct.conf`) | `qt.md` |
-| Memasang font **sistem** di `/usr/share/fonts` | paket sistem; di luar cakupan |
-
-Modul GTK dan Qt memakai fontconfig untuk menerjemahkan nama famili generik seperti `Sans`; karena itu pemetaan famili bawaan (§4) menentukan hasil akhir di kedua toolkit.
+Modul GTK dan Qt memakai fontconfig untuk menerjemahkan nama famili generik; karena itu pemetaan famili bawaan (§4) menentukan hasil akhir di kedua toolkit.
 
 ## 2. Mekanisme target
 
@@ -86,29 +78,19 @@ Nama field final ada di `model.md`; kolom pertama indikatif.
 
 | Field kanonik | Target | Bentuk di fontconfig |
 |---|---|---|
-| fonts.sans | B | alias `sans-serif` → `<prefer>` famili |
-| fonts.serif | B | alias `serif` → `<prefer>` famili |
-| fonts.monospace | B | alias `monospace` → `<prefer>` famili |
-| fonts.antialias | B | `antialias` (bool) |
-| fonts.hinting | B | `hinting` (bool) |
-| fonts.hint_style | B | `hintstyle`: `hintnone`, `hintslight`, `hintmedium`, `hintfull` |
-| fonts.autohint | B | `autohint` (bool) |
-| fonts.subpixel | B | `rgba`: `rgb`, `bgr`, `vrgb`, `vbgr`, `none` |
-| fonts.lcd_filter | B | `lcdfilter`: `lcddefault`, `lcdlight`, `lcdlegacy`, `lcdnone` |
-| fonts.font (UI) | → `gtk.md`, `qt.md` | modul ini hanya **memvalidasi** keberadaan famili dan menyediakan `FontSpec` |
+| fonts.font | B | alias `sans-serif` → `<prefer>` famili |
+| fonts.document_font | B | alias `serif` → `<prefer>` famili |
+| fonts.monospace_font | B | alias `monospace` → `<prefer>` famili |
+| fonts.font_antialias | B | `antialias` (bool) |
+| fonts.font_hinting | B | `hinting` (bool); `hintstyle`: `hintnone`, `hintslight`, `hintmedium`, `hintfull` |
+| fonts.font_sub_pixel | B | `rgba`: `rgb`, `bgr`, `vrgb`, `vbgr`, `none` |
+| fonts.font_lcd_filter | B | `lcdfilter`: `lcddefault`, `lcdlight`, `lcdlegacy`, `lcdnone` |
 
 Tata letak subpixel yang tidak umum (Pentile, RGBY, banyak panel OLED/ponsel/TV) tidak didukung fontconfig; untuk panel seperti itu gunakan `none`. Subpixel hanya berguna bila `antialias` aktif.
 
 ## 5. Membaca dari sistem
 
-### 5.1 Deteksi runtime
-
-| Pemeriksaan | Cara | Bila tidak terpenuhi |
-|---|---|---|
-| Konfigurasi user aktif | `/etc/fonts/conf.d/50-user.conf` ada (atau konfigurasi sistem menyertakan direktori user) | berkas tetap ditulis; peringatan "tidak akan berlaku"; opsi perbaikan root (symlink di `/etc/fonts/conf.d`) lewat `helper`. |
-| Direktori user | `~/.local/share/fonts`, `$XDG_CONFIG_HOME/fontconfig/conf.d`, `$XDG_CONFIG_HOME/fontconfig/fonts.conf` | dibuat saat diperlukan |
-
-### 5.2 Daftar font terpasang
+### 5.1 Daftar font terpasang
 
 Lewat `FcFontList` dengan sekumpulan properti: `family`, `familylang`, `style`, `file`, `index`, `spacing`, `weight`, `slant`, `width`, `fontformat`, `variable`, `lang`, `color`.
 
@@ -121,7 +103,7 @@ Aturan pengolahan:
 - Font variabel dan font warna (emoji) ditandai; ditampilkan tapi tidak ditawarkan sebagai pilihan famili UI.
 - Daftar dapat berisi ribuan entri: dihitung sekali, di-cache dalam proses, dan dihitung ulang setelah perubahan (§6.3).
 
-### 5.3 Nilai efektif
+### 5.2 Nilai efektif
 
 Yang dibaca adalah **hasil pencocokan fontconfig**, bukan isi berkas kita:
 
@@ -134,9 +116,7 @@ Yang dibaca adalah **hasil pencocokan fontconfig**, bukan isi berkas kita:
 Peringatan untuk UI:
 
 - famili yang diminta tidak terpasang (akan diganti X)
-- `fonts.conf` user mengandung aturan yang mengatur hal yang sama dengan berkas kita (deteksi teks sederhana: `rgba`, `hintstyle`, `sans-serif`, dst.)
-- nilai render efektif ≠ nilai kanonik (ada aturan lain yang menimpa)
-- konfigurasi user tidak aktif (§5.1)
+- nilai efektif ≠ nilai kanonik (ubah kanonik menjadi efektif)
 
 ## 6. Menerapkan
 
@@ -200,7 +180,7 @@ Urutan `apply` (tiap langkah independen; hasil dikumpulkan dalam `ApplyReport` y
     </prefer>
   </alias>
 
-  <!-- 5. Fallback Global CJK & Emoji -->
+  <!-- 5. Fallback Global untuk font lain, contoh: CJK & Emoji -->
   <match target="pattern">
     <edit name="family" mode="append" binding="weak">
       <string>Noto Sans CJK JP</string>
@@ -219,7 +199,7 @@ Direktori sasaran: `~/.local/share/fonts`.
 
 Pasang:
 
-1. Pengguna memilih file atau folder (`.ttf`, `.otf`, `.ttc`, `.otc`).
+1. Pengguna memilih folder font atau file (`.ttf`, `.otf`, `.ttc`, `.otc`. `.woff`, `.woff2`).
 2. Tiap berkas **divalidasi** dengan membacanya lewat library (kueri FreeType milik fontconfig); yang bukan font sah ditolak.
 3. Disalin ke direktori user dengan nama asli; bila nama sudah ada → dilaporkan, **tidak ditimpa**.
 4. Cache diperbarui (§6.3).
@@ -228,8 +208,6 @@ Hapus:
 
 - Hanya berkas yang `sumber = user` (di bawah direktori font user). Font sistem tidak pernah dihapus.
 - Setelah dihapus, cache diperbarui.
-
-Format WOFF/WOFF2 tidak ditawarkan (lihat §11).
 
 ### 6.3 Cache dan muat ulang
 
@@ -316,4 +294,3 @@ Manual:
 
 - **Tambahan**: seperti `embeddedbitmap`, famili `emoji`, dan opsi per-famili. [PLANNED]
 - **Parser `FontSpec`**: ditaruh di modul ini; dipakai bersama `qt.md` (`pango_to_qfont`) dan `gtk.md`.
-- **Xft di X11**: [PLANNED].
