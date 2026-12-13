@@ -37,10 +37,9 @@ system-settings/
     │       └── config/                userspace configuration
     │           ├── mod.rs             Config, load_from/save_to, config_home, config_file
     │           ├── media_theme.rs     [PLANNED] wallpaper, splashscreen
-    │           ├── color.rs           color-scheme, theme: color pallete
+    │           ├── theme.rs           color-scheme, theme
     │           ├── fonts.rs           fonts
-    │           ├── icons.rs           theme: icon, cursor
-    │           └── application_style.rs theme: widget style, window decoration style
+    │           └── icons.rs           theme: icon, cursor
     │
     ├── adapters/                      package ysettings-adapters      (library, tanpa root)
     │   └── src/
@@ -122,7 +121,7 @@ Aturan:
 |---|---|---|
 | Config kanonik | `$XDG_CONFIG_HOME/ysetting/config.toml` (fallback `~/.config/...`) | `core::Config::save_to` |
 | GTK3 / GTK4 | `<config_home>/gtk-3.0/settings.ini`, `gtk-4.0/settings.ini` | `adapters::gtk` |
-| GTK CSS | `<config_home>/.../ysettinggtk.css` | `adapters::gtk` |
+| GTK CSS | `<config_home>/.../ysetting-gtk.css` | `adapters::gtk` |
 | Qt | `qt6ct.conf`, `.qss` | `adapters::qt` |
 | Nilai gsettings (icon/style) | dconf | `adapters::gtk` via libgio |
 | Binary helper | `/usr/lib/ysetting/ysetting-helper` | `PKGBUILD` |
