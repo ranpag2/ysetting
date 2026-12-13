@@ -16,7 +16,7 @@ Dokumen ini mendefinisikan **data** yang dikelola aplikasi: bentuk, nilai defaul
 |---|---|
 | File | `$XDG_CONFIG_HOME/ysetting/config.toml` (fallback `$HOME/.config/ysetting/config.toml`) |
 | Format | TOML |
-| Nama folder aplikasi | konstanta `APP_NAME = "ysetting"` di `settings_core` |
+| Nama folder aplikasi | konstanta `APP_NAME = "ysetting"` di `ysettings_core` |
 | Nilai awal bawaan | `data/defaults/default_settings.toml` |
 | Penulisan | atomik (`fsutil::write_atomic`: file sementara, fsync, rename) |
 
@@ -30,7 +30,7 @@ Dokumen ini mendefinisikan **data** yang dikelola aplikasi: bentuk, nilai defaul
 |---|---|---|---|
 | `theme.rs` | `[theme]` | `ThemeConfig` | color scheme, theme |
 | `theme.rs` | `[color_palette]` | `ColorPaletteConfig` | [PLANNED] |
-| `fonts.rs` | `[fonts]` | `FontsConfig` | font ui (sans), dokumen (sans-serif), dan monospace; antialiasing, hinting, rendering, subpiksel |
+| `fonts.rs` | `[fonts]` | `FontsConfig` | font ui (sans), dokumen (serif), dan monospace; antialiasing, hinting, rendering, subpiksel |
 | `icons.rs` | `[icons]` | `IconsConfig` | tema ikon; tema cursor, ukuran, dan kedip |
 | `mod.rs` | (root) | `Config` | menggabungkan semua tabel; muat/simpan; lokasi file |
 
@@ -72,10 +72,9 @@ cursor_blink_timeout = 10
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
-    pub color: ThemeConfig,
+    pub theme: ThemeConfig,
     pub fonts: FontsConfig,
     pub icons: IconsConfig,
-    pub application_style: ApplicationStyleConfig,
 }
 
 // theme.rs
@@ -114,9 +113,10 @@ pub enum FontLcdFilter { Default, Legacy, Light, None }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FontsConfig {
-    pub font: String,
-    pub document_font: String,
-    pub monospace_font: String,
+    pub font: Vec<String>,
+    pub font_fallback: Vec<String>,
+    pub document_font: Vec<String>,
+    pub monospace_font: Vec<String>,
     pub font_antialias: FontAntialias,
     pub font_hinting: FontHinting,
     pub font_rendering: FontRendering,
@@ -146,7 +146,7 @@ Setiap tipe kategori mengimplementasikan `Default` dan `validate(&self) -> Resul
 - sebelum menyimpan (`save_to`),
 - sebelum menerapkan ke target mana pun (setiap adapter memanggilnya lagi).
 
-Kegagalan selalu berupa `Error::InvalidValue { field, reason }`; tidak ada `panic`. Nama `field` adalah nama field persis seperti di tabel §4.
+Kegagalan selalu berupa `Error::InvalidValue { field, reason }`; tidak ada `panic`. Nama `field` adalah nama field persis seperti di tabel §3.1.
 
 ### 4.1 Aturan teks
 
@@ -170,11 +170,11 @@ Aturan ini adalah syarat keamanan, bukan sekadar kerapian. Field teks baru yang 
 Aturan:
 
 - Semua rentang ditegakkan oleh `validate()`.
-- Memperlebar atau mempersempit rentang adalah perubahan validasi (lihat §8: memperketat validasi dapat membuat file lama gagal dimuat).
+- Memperlebar atau mempersempit rentang adalah perubahan validasi (lihat §7: memperketat validasi dapat membuat file lama gagal dimuat).
 
 ### 4.3 Field enum
 
-`ColorScheme`, `FontAntialiasing`, ... divalidasi di `validate()`: nilai di luar daftar varian diganti default saat membaca TOML (peringatan `Error::Parse`, lihat §5).
+`ColorScheme`, `FontAntialias`, ... divalidasi di `validate()`: nilai di luar daftar varian diganti default saat membaca TOML.
 
 ## 5. Perilaku muat dan simpan
 
@@ -187,7 +187,7 @@ Aturan:
 | TOML tidak valid, atau tipe/nilai enum salah (mis. `color_scheme = "biru"`) | `Error::Parse { field, reason }` | Ubah ke default lalu tulis |
 | Angka di luar jangkauan `u32` atau di luar rentang aturan | `Error::InvalidValue { field, reason }` | Ubah ke default lalu tulis |
 | TOML valid tapi melanggar aturan lain | `Error::InvalidValue { field, reason }` | Ubah ke default lalu tulis |
-| Gagal baca/tulis file | `Error::Io { path, source }` | Timpa dengan default |
+| Gagal baca/tulis file | `Error::Io { path, source }` | Backup file lama lalu timpa dengan default |
 
 `save_to` menulis seluruh model (`toml::to_string_pretty`) dan menimpa file kanonik secara atomik. Tidak ada tulis sebagian: file lama tetap utuh bila proses gagal di tengah.
 
@@ -206,7 +206,7 @@ Test `shipped_defaults_file_matches_code_defaults` memastikan keduanya sama. Men
 | Memindahkan field ke tabel lain | field lama diabaikan | pindah field lama ke tabel lain |
 | Mengganti nama field/varian, atau mengubah tipe | field lama diabaikan | pertahankan nama lama dengan `#[serde(alias = "...")]` |
 | Menghapus field | field lama diabaikan | aman  |
-| Memperketat validasi | file lama yang melanggar akan gagal dimuat | ubah nilai lama ke default |
+| Memperketat validasi | file lama yang melanggar akan diubah nilai lama ke default | aman |
 
 Checklist menambah field:
 
@@ -215,7 +215,7 @@ Checklist menambah field:
 3. Tentukan default; perbarui `impl Default` **dan** `data/defaults/default_settings.toml`.
 4. Tambahkan aturan di `validate()` modul itu.
 5. Tambahkan test untuk nilai tidak valid dan nilai batas.
-6. Perbarui tabel/field di §3 (bila ada modul baru) ini.
+6. Perbarui tabel/field di §3 (bila ada modul baru).
 
 ## 8. Kontrak yang bergantung pada model ini
 

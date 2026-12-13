@@ -13,7 +13,7 @@ Dokumen ini hanya membahas **letak file, nama, dan arah dependensi**. Skema conf
 ## 2. Pohon repo
 
 ```
-system-settings/
+ysetting/
 ├── Cargo.toml
 ├── Cargo.lock
 ├── .gitignore
@@ -23,7 +23,7 @@ system-settings/
 │   ├── defaults/
 │   │   └── default_settings.toml      nilai awal kanonik; disinkronkan dengan kode lewat test
 │   └── polkit/
-│       └── org.local.sysconfig.policy satu action per aksi helper
+│       └── org.local.ysetting.policy  satu action per aksi helper
 ├── packaging/
 │   └── artix/
 │       └── PKGBUILD                   depends/optdepends: lihat packaging.md
@@ -34,6 +34,7 @@ system-settings/
     │       ├── error.rs               Error, Result (error terpusat, tanpa panic)
     │       ├── fsutil.rs              write_atomic, operasi file lain
     │       ├── ipc.rs                 HelperRequest / HelperResponse (varian sempit)
+    │       ├── ffi.rs                 unsafe code ffi binding
     │       └── config/                userspace configuration
     │           ├── mod.rs             Config, load_from/save_to, config_home, config_file
     │           ├── media_theme.rs     [PLANNED] wallpaper, splashscreen
@@ -44,15 +45,15 @@ system-settings/
     ├── adapters/                      package ysettings-adapters      (library, tanpa root)
     │   └── src/
     │       ├── lib.rs
-    │       ├── gtk.rs                 settings.ini GTK3+GTK4 (merge), gsettings via libgio, ysettinggtk.css, cek runtime GTK
+    │       ├── gtk.rs                 settings.ini GTK3+GTK4 (merge), gsettings via libgio, ysetting-gtk.css, cek runtime GTK
     │       ├── qt.rs                  qt6ct.conf + .qss, cek runtime Qt6
-    │       ├── fontconfig.rs          ibfontconfig via FFI
+    │       ├── fontconfig.rs          libfontconfig via FFI
     │       └── wm/
     │           ├── mod.rs             trait WMPresetAdapter (agnostik WM)
     │           ├── niri.rs
     │           └── labwc.rs
     │
-    ├── sys-ipc/                       package ysettings-sys-ipc       (library, tanpa root)
+    ├── sys-ipc/                       package settings-sys-ipc       (library, tanpa root)
     │   └── src/
     │       ├── network/
     │       │   ├── nm.rs              wifi, plane mode, VPN profil (NetworkManager via D-Bus)
@@ -85,7 +86,7 @@ system-settings/
                 └── general/           account, regional, applications, update, about
 ```
 
-Catatan: rincian metode per menu (siapa memakai file, D-Bus, atau FFI) ada di `menu.md`. Menu yang metodenya belum diputuskan: media theme, hotspot, firewall, input device, display & monitor, account.
+Catatan: rincian metode per menu (siapa memakai file, D-Bus, atau FFI) ada di `module.md`. Menu yang metodenya belum diputuskan: media theme, hotspot, firewall, input device, display & monitor, account.
 
 ## 3. Pemetaan nama: folder → package → artefak
 
@@ -123,9 +124,9 @@ Aturan:
 | GTK3 / GTK4 | `<config_home>/gtk-3.0/settings.ini`, `gtk-4.0/settings.ini` | `adapters::gtk` |
 | GTK CSS | `<config_home>/.../ysetting-gtk.css` | `adapters::gtk` |
 | Qt | `qt6ct.conf`, `.qss` | `adapters::qt` |
-| Nilai gsettings (icon/style) | dconf | `adapters::gtk` via libgio |
+| Nilai gsettings | dconf | `adapters::gtk` via libgio |
 | Binary helper | `/usr/lib/ysetting/ysetting-helper` | `PKGBUILD` |
-| Policy Polkit | `/usr/share/polkit-1/actions/org.local.sysconfig.policy` | `PKGBUILD` |
+| Policy Polkit | `/usr/share/polkit-1/actions/org.local.ysetting.policy` | `PKGBUILD` |
 
 Path binary helper di anotasi `exec.path` pada policy harus **persis** sama dengan path hasil install.
 
@@ -140,5 +141,6 @@ Path binary helper di anotasi `exec.path` pada policy harus **persis** sama deng
 | Menulis `/etc`, mengubah paket, akun, zram, locale/timezone | `helper/src/actions/` | validasi di `validate.rs`; test wajib |
 | Tampilan dan interaksi | `ui/src/pages/<kategori>/` | tanpa logika sistem; panggil lewat `backend.rs` |
 | Util lintas crate yang benar-benar umum | modul bernama jelas di `core/` (mis. `fsutil.rs`) | hindari `utils.rs` serbaguna |
+| Binding library C (`unsafe`) | `<crate>/src/ffi/<library>.rs` | satu file per library; wrapper aman; tidak ada `unsafe` di luar `ffi/` |
 
 Menambah file di sebuah crate selalu butuh dua langkah: buat file, lalu daftarkan `pub mod nama;` di `lib.rs`/`mod.rs` induknya. File yang tidak didaftarkan diabaikan compiler.

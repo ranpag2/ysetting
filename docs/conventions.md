@@ -63,8 +63,8 @@ allow-expect-in-tests = true
 
 ## 4. `unsafe` dan FFI
 
-- `unsafe` hanya boleh ada di satu modul `ffi` per crate, yang diberi `#[allow(unsafe_code)]` pada deklarasi modulnya.
-- Setiap blok `unsafe` didahului komentar `// SAFETY:` yang menyebut invarian yang dijamin: pointer tidak null, masa hidup, siapa pemilik memori, dan thread.
+- `unsafe` hanya boleh ada di dalam folder `src/ffi/` pada crate yang membutuhkannya. Folder itu dideklarasikan sebagai `#[allow(unsafe_code)] mod ffi;` (privat, tidak pernah `pub mod`), sehingga izin berlaku untuk semua file di dalamnya. Satu file per library C (mis. `ffi/gio.rs`, `ffi/fontconfig.rs`).
+- Isi `ffi/` adalah wrapper aman: tipe Rust dengan `Drop`, error yang sudah dipetakan ke `Error`, dan fungsi tanpa `unsafe` di tanda tangannya, yang diekspos sebagai `pub(crate)` ke modul lain di crate yang sama. Crate `*-sys` hanya boleh di-`use` dari dalam `ffi/`. Modul seperti `gtk.rs` dan `fontconfig.rs` tidak berisi `unsafe` sama sekali.
 - Setiap resource C dibungkus tipe Rust dengan `Drop` yang memanggil fungsi pelepas yang tepat (`g_object_unref`, `g_free`, `FcPatternDestroy`, dan sejenisnya). Tidak ada pelepasan manual di luar `Drop`.
 - Pointer hasil panggilan C diperiksa NULL sebelum dipakai, lalu diubah menjadi `Error`.
 - String ke C: `CString::new(s)` dapat gagal bila ada NUL; kegagalan itu dipetakan ke `Error`.
@@ -85,7 +85,7 @@ Dipakai hanya bila tidak ada jalur lain. Aturannya:
 
 ## 6. Lingkungan dan state global
 
-- `std::env::var*` hanya dipanggil di titik masuk; hasilnya diteruskan sebagai nilai (parameter atau struct). Fungsi lain tidak membaca environment.
+- `std::env::var*` hanya dipanggil di titik masuk binary, dengan satu pengecualian: `core::config::config_home()`. Fungsi itu hanya membungkus `config_home_from(xdg: Option<OsString>, home: Option<OsString>) -> Result<PathBuf>`, fungsi murni yang menerapkan aturan di bawah dan dites tanpa menyentuh environment. Fungsi lain, termasuk semua adapter, menerima hasilnya sebagai parameter dan tidak membaca environment.
 - `env::set_var` dan `env::remove_var` bersifat `unsafe` di edition 2024: tidak dipakai, termasuk di test.
 - Variabel `XDG_*` yang kosong atau berisi path relatif diperlakukan sebagai tidak diset. `HOME` kosong atau tidak ada menghasilkan error.
 - Tidak ada `static mut`. Cache dalam proses disimpan di struct milik pemanggil; bila global tak terhindarkan, pakai `std::sync::OnceLock`.

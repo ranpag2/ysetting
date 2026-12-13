@@ -40,14 +40,14 @@ Nama field final ada di `model.md`.
 
 | Field kanonik | `settings.ini` (A) | GSettings (B) | Catatan |
 |---|---|---|---|
-| color.color_scheme | `gtk-application-prefer-dark-theme` (bool) | `color-scheme` (`prefer-dark` / `prefer-light`) | GTK ≥ 4.20: key di A deprecated; nilai efektif datang dari portal → `gtk-interface-color-scheme` |
+| theme.color_scheme | `gtk-application-prefer-dark-theme` (bool) | `color-scheme` (`prefer-dark` / `prefer-light`) | GTK ≥ 4.20: key di A deprecated; nilai efektif datang dari portal → `gtk-interface-color-scheme` |
 | theme.theme  | `gtk-theme-name` | `gtk-theme` | tidak berefek di libadwaita |
 | icons.icon_theme | `gtk-icon-theme-name` | `icon-theme` ||
 | icons.cursor_theme | `gtk-cursor-theme-name` | `cursor-theme` | sisi compositor/XWayland → `cursor.md` |
 | icons.cursor_size | `gtk-cursor-theme-size` | `cursor-size` (int) ||
 | icons.cursor_blink | `gtk-cursor-blink` | `cursor-blink` (bool) ||
 | icons.cursor_blink_time | `gtk-cursor-blink-time` | `cursor-blink-time` (int) ||
-| icons.cursor_blink_timeout || `cursor-blink-timeout` (int) ||
+| icons.cursor_blink_timeout | `gtk-cursor-blink-timeout` | `cursor-blink-timeout` (int) ||
 | fonts.font | `gtk-font-name` (format Pango, `"Sans 10"`) | `font-name` | berlaku juga GSettings: `monospace-font-name`, `document-font-name` |
 | fonts.font_antialiasing | `gtk-xft-antialias` (`1`/`0`) | `font-antialiasing` | `setting.ini` memakai bool; none = 0; selain none maka 1 |
 | fonts.font_hinting | `gtk-xft-hinting` (`1`/`0`), `gtk-xft-hintstyle` | `font-hinting` | `gtk-xft-hintstyle` + prefix `hint`; contoh `hintfull` |
@@ -74,13 +74,13 @@ Untuk menampilkan nilai di UI dan mendeteksi perbedaan dengan config kanonik. Ur
 
 1. GSettings (B) lewat libgio
 2. `settings.ini` (A) milik user
-3. nilai config kakonik
+3. nilai config kanonik
 4. nilai default
 
 Peringatan yang dihasilkan modul (informasi untuk UI, bukan penghalang):
 
 - `GTK_THEME` terdeteksi di lingkungan proses → tema dipaksa env
-- nilai GSettings ≠ `settings.ini` ≠ config kanonik → ubah (diam diam) semua menjadi nilai seperti GSettings 
+- nilai GSettings ≠ `settings.ini` ≠ config kanonik → ubah (diam diam) semua menjadi nilai seperti GSettings (ini perilaku import karena kemungkinan user mengubah sendiri tanpa ysetting, maka sumber kebenaran dari user)
 - nilai dari sistem diluar aturan → ubah (diam diam) semua menjadi nilai default
 
 ### 3.3 Penemuan tema dan ikon (discovery)
@@ -103,7 +103,7 @@ Nama tema yang dipilih tapi tidak ditemukan menjadi error validasi; UI menampilk
 Urutan `apply` (tiap langkah independen, hasilnya dikumpulkan dalam laporan per target):
 
 1. Validasi config (nilai teks: tidak kosong, tanpa karakter kontrol, panjang terbatas).
-2. Deteksi runtime (§4.1).
+2. Deteksi runtime (§3.1).
 3. Tulis `settings.ini` (A) bila runtime GTK ada.
 4. Tulis GSettings (B).
 5. Tulis file CSS (E) bila diperlukan. [PLANNED]
@@ -111,7 +111,7 @@ Urutan `apply` (tiap langkah independen, hasilnya dikumpulkan dalam laporan per 
 ### 4.1 `settings.ini` (A)
 
 - Tulis ke `gtk-3.0/settings.ini` dan `gtk-4.0/settings.ini` (masing-masing hanya jika runtime versinya ada).
-- Section `[Settings]`. Hanya key yang dikelola diubah: lihat §3.
+- Section `[Settings]`. Hanya key yang dikelola diubah: lihat §2.
 - Merge, bukan timpa: komentar, section lain, dan key lain dibiarkan; key terkelola yang duplikat dibuang; key yang belum ada disisipkan di akhir `[Settings]`; section dibuat bila tidak ada.
 - Idempoten: menerapkan dua kali menghasilkan isi file yang sama; file tidak ditulis ulang bila isinya tidak berubah.
 - Tulis atomik (file sementara → fsync → rename).
@@ -135,13 +135,13 @@ Blok terkelola di `gtk.css` (isi di luar penanda tidak disentuh):
 
 ```css
 /* >>> ysetting (jangan edit di dalam blok) >>> */
-@import url("sysconfig.css");
+@import url("ysetting-gtk.css");
 /* <<< ysetting <<< */
 ```
 
 `ysetting-gtk.css` berisi definisi warna bernama (`@define-color ...`) dari palet kanonik. Efeknya bergantung tema: hanya tema/libadwaita yang memakai warna bernama itu yang berubah. Daftar nama warna ada di `model.md` (color).
 
-Hal yang sama berlaku untuk `gtk-3.0/`. Penulisan blok mengikuti aturan merge yang sama dengan §6.1 (buat file bila belum ada, ganti blok bila sudah ada, atomik).
+Hal yang sama berlaku untuk `gtk-3.0/`. Penulisan blok mengikuti aturan merge yang sama dengan §4.1 (buat file bila belum ada, ganti blok bila sudah ada, atomik).
 
 ## 5. Kegagalan dan kasus tepi
 
@@ -149,7 +149,7 @@ Hal yang sama berlaku untuk `gtk-3.0/`. Penulisan blok mengikuti aturan merge ya
 |---|---|
 | `settings.ini` tidak terbaca / bukan UTF-8 | error untuk target itu; file **tidak** ditimpa |
 | Nilai mengandung newline/karakter kontrol | ditolak validasi (mencegah penyisipan key ke INI/CSS); peringatan di UI |
-| `settings.ini` atau `gtk.css` adalah symlink | perilaku rename atomik menggantikan symlink, resolv pathnya dahulu |
+| `settings.ini` atau `gtk.css` adalah symlink | perilaku rename atomik menggantikan symlink, resolve pathnya dahulu |
 | `gtk.css` milik user ada tanpa blok terkelola | blok ditambahkan di akhir file; isi lama utuh |
 | Beberapa section `[Settings]` | key terkelola ditulis di yang pertama; duplikat di berikutnya dibuang |
 | `GTK_THEME` di lingkungan | peringatan di UI; tidak diubah |

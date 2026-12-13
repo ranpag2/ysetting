@@ -64,7 +64,7 @@ Dua jenis aturan yang dipakai:
 
 | Pertanyaan | Jawaban |
 |---|---|
-| Berkas mana yang dibaca terakhir? | berkas diproses berurutan; nilai `assign` yang belakangan mengalahkan yang lebih awal (umumnya; verifikasi) |
+| Berkas mana yang dibaca terakhir? | berkas diproses berurutan |
 | Konfigurasi user berlaku? | hanya bila `50-user.conf` aktif di `/etc/fonts/conf.d/` |
 | Preset (D) vs aturan sendiri? | keduanya berupa aturan biasa; yang diproses belakangan menang |
 | Urutan di dalam `conf.d` user | menurut awalan angka `NN` |
@@ -116,13 +116,13 @@ Yang dibaca adalah **hasil pencocokan fontconfig**, bukan isi berkas kita:
 Peringatan untuk UI:
 
 - famili yang diminta tidak terpasang (akan diganti X)
-- nilai efektif ≠ nilai kanonik (ubah kanonik menjadi efektif)
+- nilai efektif ≠ nilai kanonik (ubah kanonik menjadi efektif) (ini perilaku import karena kemungkinan user mengubah sendiri tanpa ysetting, maka sumber kebenaran dari user)
 
 ## 6. Menerapkan
 
 Urutan `apply` (tiap langkah independen; hasil dikumpulkan dalam `ApplyReport` yang sama dengan `gtk.md`):
 
-1. Validasi config dan nama famili (§8).
+1. Validasi config dan nama famili.
 2. Hasilkan XML konfigurasi.
 3. **Validasi XML** dengan memuatnya ke objek konfigurasi fontconfig sementara (bukan yang dipakai proses), sebelum menulis.
 4. Tulis berkas (§6.1).
@@ -157,8 +157,8 @@ Urutan `apply` (tiap langkah independen; hasil dikumpulkan dalam `ApplyReport` y
   <alias>
     <family>sans-serif</family>
     <prefer>
+      <family>Adwaita Sans</family>
       <family>Inter</family>
-      <family>Noto Sans</family>
     </prefer>
   </alias>
 
@@ -166,7 +166,7 @@ Urutan `apply` (tiap langkah independen; hasil dikumpulkan dalam `ApplyReport` y
   <alias>
     <family>serif</family>
     <prefer>
-      <family>Merriweather</family>
+      <family>Adwaita Sans</family>
       <family>Noto Serif</family>
     </prefer>
   </alias>
@@ -175,7 +175,7 @@ Urutan `apply` (tiap langkah independen; hasil dikumpulkan dalam `ApplyReport` y
   <alias>
     <family>monospace</family>
     <prefer>
-      <family>JetBrains Mono</family>
+      <family>Adwaita Mono</family>
       <family>Noto Sans Mono</family>
     </prefer>
   </alias>
@@ -199,7 +199,7 @@ Direktori sasaran: `~/.local/share/fonts`.
 
 Pasang:
 
-1. Pengguna memilih folder font atau file (`.ttf`, `.otf`, `.ttc`, `.otc`. `.woff`, `.woff2`).
+1. Pengguna memilih folder font atau file (`.ttf`, `.otf`, `.ttc`, `.otc`, `.woff`, `.woff2`).
 2. Tiap berkas **divalidasi** dengan membacanya lewat library (kueri FreeType milik fontconfig); yang bukan font sah ditolak.
 3. Disalin ke direktori user dengan nama asli; bila nama sudah ada → dilaporkan, **tidak ditimpa**.
 4. Cache diperbarui (§6.3).
@@ -228,11 +228,11 @@ Hapus:
 | Berkas font bernama sama sudah ada | dilaporkan, tidak ditimpa |
 | Hapus font di luar direktori user | ditolak |
 | Direktori font user tidak dapat ditulis | error untuk operasi itu |
-| Berkas konfigurasi berupa symlink (dotfiles) | sama seperti `gtk.md` §7 |
+| Berkas konfigurasi berupa symlink (dotfiles) | perilaku rename atomik menggantikan symlink, resolve pathnya dahulu |
 | Font dengan banyak nama famili (per bahasa) | nama tampilan memakai bahasa lokal bila ada; pencocokan memakai semua nama |
 | Ribuan font terpasang | daftar dihitung sekali dan di-cache dalam proses |
 
-## 9. Antarmuka kode
+## 8. Antarmuka kode
 
 Tanda tangan indikatif.
 
@@ -263,7 +263,7 @@ pub fn apply(cfg: &FontsConfig, env: &FcEnvironment) -> Result<ApplyReport>;
 
 `Fontconfig` membungkus handle konfigurasi library sehingga bagian yang bergantung library dapat diganti di test (trait atau implementasi palsu). Semua fungsi yang menyentuh filesystem menerima direktori dasar sebagai parameter.
 
-## 10. Pengujian
+## 9. Pengujian
 
 Otomatis, tanpa library:
 
@@ -290,7 +290,7 @@ Manual:
 | Hapus font user | hilang dari daftar |
 | Tanpa `50-user.conf` | peringatan muncul, tidak ada efek |
 
-## 11. Informasi tambahan
+## 10. Informasi tambahan
 
 - **Tambahan**: seperti `embeddedbitmap`, famili `emoji`, dan opsi per-famili. [PLANNED]
 - **Parser `FontSpec`**: ditaruh di modul ini; dipakai bersama `qt.md` (`pango_to_qfont`) dan `gtk.md`.

@@ -58,6 +58,7 @@ ysetting menyimpan **satu config**, lalu menerjemahkannya ke semua tempat yang p
 ```text
 - Input (keyboard, mouse, touchpad)
 - Display & Monitor (ukuran, orientasi, brightness, suhu warna, multi-monitor)
+- Audio
 - Power
 - Printer
 - Memory & Storage (RAM, zram, disk internal dan eksternal)
@@ -67,7 +68,7 @@ ysetting menyimpan **satu config**, lalu menerjemahkannya ke semua tempat yang p
     <td>PipeWire, protokol Wayland, udisks2, CUPS, `/sys`, `/proc`</td>
   </tr>
   <tr>
-    <td><strong>Appearance</strong></td>
+    <td><strong>General</strong></td>
     <td>
 
 ```text

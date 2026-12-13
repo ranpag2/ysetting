@@ -4,7 +4,7 @@
 |---|---|
 | Kode | `crates/adapters/src/qt.rs` |
 | Menu | Appearance → Theme, Colors, Fonts (sisi Qt), Icons |
-| Target | Qt 6 lewat platform theme **qt6ct**. Qt 5 (`qt5ct`) dan Kvantum di luar cakupan |
+| Target | Qt 6 lewat platform theme **qt6ct** |
 | Dependensi runtime | `qt6-base`, `qt6ct` (semua opsional) |
 | Tujuan | Menerjemahkan config kanonik (`model.md`: color, fonts, icons, application_style) menjadi konfigurasi **qt6ct**, sehingga satu pilihan yang sama berlaku ke GTK dan Qt (lihat `gtk.md` untuk sisi GTK). |
 
@@ -18,7 +18,7 @@
 | D | Variabel lingkungan | `QT_QPA_PLATFORMTHEME`, `QT_STYLE_OVERRIDE`, `QT_QPA_PLATFORM` | Qt saat aplikasi mulai |
 | E | Plugin style Qt | folder plugin `styles/` milik Qt | Qt (sumber nama style yang valid) |
 
-Syarat kerja (dari F, **tidak ditulis modul ini**):
+Syarat kerja (**tidak ditulis modul ini**):
 
 | Variabel | Nilai | Akibat bila tidak ada |
 |---|---|---|
@@ -36,7 +36,7 @@ standard_dialogs=default
 style=Fusion
 
 [Fonts]
-fixed="Adwaita Sans Mono,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+fixed="Adwaita Mono,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
 general="Adwaita Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
 
 [Interface]
@@ -72,37 +72,10 @@ Nama field final ada di `model.md`; kolom pertama indikatif.
 | icons.icon_theme | A | `[Appearance] icon_theme` |
 | fonts.font | A | `[Fonts] general` (string QFont) |
 | fonts.monospace_font | A | `[Fonts] fixed` |
-| color.color_scheme + color.palette [PLANNED] | B, A | berkas `colors/ysetting.conf` + `[Appearance] custom_palette=true` + `color_scheme_path` |
+| theme.color_scheme + color.palette [PLANNED] | B, A | berkas `colors/ysetting.conf` + `[Appearance] custom_palette=true` + `color_scheme_path` |
 | color (penyesuaian tambahan) [PLANNED] | C, A | `qss/ysetting.qss` + entri di `[Interface] stylesheets` |
 
 Pemetaan `color_scheme`: `light` dan `dark` menghasilkan **isi palet berbeda** pada berkas B (qt6ct tidak punya sakelar terang/gelap sendiri; yang berubah adalah palet yang dirujuk). Palet diturunkan dari palet kanonik di `model.md`.
-
-Format berkas B:
-
-```ini
-[ColorScheme]
-active_colors=#ffRRGGBB, ...
-inactive_colors=...
-disabled_colors=...
-```
-
-Tiap daftar berisi `#AARRGGBB` berurutan menurut `QPalette::ColorRole`:
-
-| Slot | Peran | Slot | Peran |
-|---|---|---|---|
-| 0 | WindowText | 11 | Shadow |
-| 1 | Button | 12 | Highlight |
-| 2 | Light | 13 | HighlightedText |
-| 3 | Midlight | 14 | Link |
-| 4 | Dark | 15 | LinkVisited |
-| 5 | Mid | 16 | AlternateBase |
-| 6 | Text | 17 | NoRole |
-| 7 | BrightText | 18 | ToolTipBase |
-| 8 | ButtonText | 19 | ToolTipText |
-| 9 | Base | 20 | PlaceholderText |
-| 10 | Window | 21 | Accent |
-
-Jumlah slot bergantung versi (qt6ct/Qt lama: 20; Qt ≥ 6.6 menambah `Accent` → 22). **Jangan hardcode**: tentukan jumlah slot dari berkas skema bawaan di `/usr/share/qt6ct/colors/*.conf`.
 
 Konversi font Pango → string QFont: `"Sans 10"` → `"Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"` (famili, ukuran titik, lalu kolom tetap). Kata gaya dalam string Pango (`Bold`, `Italic`) belum dipetakan (§11).
 
@@ -168,7 +141,7 @@ Urutan `apply` (tiap langkah independen; hasil dikumpulkan dalam `ApplyReport`):
 - `ysetting.qss` dimiliki penuh oleh modul.
 - `[Interface] stylesheets` adalah **daftar** yang dapat berisi entri milik user. Modul hanya memastikan path `ysetting.qss` **ada** (atau **tidak ada** bila fitur dimatikan); entri lain dipertahankan urutannya.
 - Daftar kosong ditulis `@Invalid()` bila format berkas yang ada memakainya.
-- QSS tidak mengubah `QPalette`; aplikasi yang tidak menata widgetnya lewat style sheet tetap memakai palet B. Karena itu QSS hanya untuk penyesuaian tambahan, bukan pengganti palet (§11).
+- QSS tidak mengubah `QPalette`; aplikasi yang tidak menata widgetnya lewat style sheet tetap memakai palet B. Karena itu QSS hanya untuk penyesuaian tambahan, bukan pengganti palet.
 
 ## 6. Kegagalan dan kasus tepi
 
@@ -179,7 +152,7 @@ Urutan `apply` (tiap langkah independen; hasil dikumpulkan dalam `ApplyReport`):
 | Nilai mengandung newline/karakter kontrol | ditolak validasi (mencegah penyisipan key) |
 | Nama font Pango tak terurai (tanpa ukuran) | error validasi; berkas tidak ditulis |
 | Path berisi koma atau kutip | di-escape sesuai aturan QSettings, atau ditolak bila tak aman |
-| Berkas berupa symlink (dotfiles) | perilaku rename atomik menggantikan symlink, resolv pathnya dahulu |
+| Berkas berupa symlink (dotfiles) | perilaku rename atomik menggantikan symlink, resolve pathnya dahulu |
 | Konfigurasi tak lengkap | laporan komunitas menyebut aplikasi Qt dapat crash pada qt6ct versi tertentu bila config rusak; selalu tulis config lengkap dan valid |
 
 ## 7. Antarmuka kode
@@ -192,12 +165,10 @@ pub fn pango_to_qfont(pango: &str) -> Result<String>;           // "Sans 10" -> 
 pub fn render_color_scheme(p: &Palette, scheme: ColorScheme, slots: usize) -> String;
 pub fn merge_qsettings_ini(existing: &str, edits: &[Edit]) -> String;   // Edit { section, key, value }
 pub fn merge_stylesheets(existing: &str, ours: &Path, enabled: bool) -> String;
-pub fn merge_kvconfig_theme(existing: &str, theme: &str) -> String;
 
 // Deteksi dan discovery
 pub fn detect_qt_runtime(dirs: &LibDirs) -> QtRuntime;     // qt6, qt6ct, kvantum
 pub fn discover_qt_styles(dirs: &PluginDirs) -> Vec<String>;
-pub fn discover_kvantum_themes(dirs: &SearchDirs) -> Vec<ThemeInfo>;
 pub fn discover_qt6ct_schemes(dirs: &SearchDirs) -> Vec<SchemeInfo>;
 pub fn read_effective(config_home: &Path, etc: &Path) -> QtEffective;
 
@@ -215,7 +186,6 @@ Otomatis:
 - `merge_qsettings_ini`: file kosong, key ada/tidak, nilai ber-koma dikutip, section lain utuh, format font `@Variant` diganti, idempoten.
 - `merge_stylesheets`: kosong/`@Invalid()`, entri user dipertahankan, tambah/hapus entri sendiri, tanpa duplikat, idempoten.
 - `render_color_scheme`: jumlah slot sesuai parameter, urutan peran, hasil `light` ≠ `dark`, format `#AARRGGBB`.
-- `merge_kvconfig_theme`: section `[Applications]` dan lainnya utuh.
 - Round-trip: `render_color_scheme` → baca balik → warna sama.
 - Discovery dengan folder sementara: skema/tema sah dan tidak sah, nama ganda lintas direktori.
 - `apply` dengan runtime palsu: Qt 6 tidak ada → semua dilewati; Kvantum tidak ada → D dilewati dan A tetap ditulis.
@@ -227,12 +197,11 @@ Manual:
 |---|---|---|
 | aplikasi Qt6 (mis. `qt6ct` sendiri, `pavucontrol-qt`) | Wayland (niri/labwc) | style, palet terang/gelap, ikon, font |
 | aplikasi Qt6 | XWayland | idem |
-| aplikasi Qt6 dengan `style=kvantum` | Wayland | tema Kvantum terbaca |
 | aplikasi Qt6 tanpa `QT_QPA_PLATFORMTHEME` | Wayland | peringatan di UI muncul, tampilan tidak berubah |
 
 ## 9. Informasi Tambahan 
 
-- **Qt 5**: [PLANNED].
+- **Qt 5**: [PLANNED]
 - **Kvantum**: [PLANNED]
 - **Palet warna dan Widget**: `colors/ysetting.conf`, `ysetting.qss` [PLANNED]
 - **Aplikasi KDE** (`kdeglobals`/KColorScheme): Aplikasi yang tidak membaca `QT_QPA_PLATFORMTHEME` diabaikan.
