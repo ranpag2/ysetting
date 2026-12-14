@@ -4,13 +4,13 @@ Pintu masuk dokumentasi. Isinya hanya peta: dokumen mana membahas apa, dan uruta
 
 ## 1. Peta dokumen
 
-|||
-|---|---|
 | dokumen | membahas |
+|---|---|
 | `structure.md` | letak file, nama, arah dependensi |
 | `model.md` | skema config, default, validasi, aturan perubahan |
 | `conventions.md` | aturan menulis kode (lint, error, unsafe/FFI, test) |
 | `module/adapters/index.md` | kontrak dan aturan bersama semua adapter |
+| `module/fsutil.md` | kontrak operasi filesystem (atomik, symlink, izin, backup, path aman) |
 
 ## 2. Urutan baca
 Per tujuan, bukan per nama file:
