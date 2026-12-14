@@ -72,6 +72,11 @@ allow-expect-in-tests = true
 - API publik crate tidak mengekspos pointer mentah maupun tipe dari crate `*-sys`.
 - Panic tidak boleh melintasi batas FFI. Callback `extern "C"` tidak boleh panic (bungkus dengan `catch_unwind` bila memanggil kode yang tidak terjamin).
 - Tidak ada `unsafe impl Send/Sync` tanpa komentar `// SAFETY:` yang merujuk jaminan thread dari library C tersebut. Bawaannya, handle library tidak dibagi antar thread.
+- `ffi/` ditaruh di crate yang memakainya. Crate `core` tidak memuat `ffi/` kecuali sangat perlu; binding library desktop (`gio`, `fontconfig`) berada di `adapters/src/ffi/`.
+- Bila `ffi/` terpaksa ada di `core`, seluruhnya berada di balik feature Cargo `desktop-ffi` (`#[cfg(feature = "desktop-ffi")] mod ffi;`). Feature ini tidak aktif secara default, dan crate `*-sys` yang terkait dideklarasikan `optional = true`.
+- `helper` tidak boleh mengaktifkan feature FFI desktop (`desktop-ffi`) maupun bergantung pada crate yang menautkan `libgio`/`libfontconfig`. Binary yang berjalan sebagai root hanya menautkan library yang memang ia butuhkan (mis. `libalpm`).
+- Tiap feature yang mengaktifkan FFI didokumentasikan di `Cargo.toml` (komentar: library C yang ditautkan dan crate pemakainya).
+- CI membangun `helper` tanpa feature FFI desktop dan memeriksa bahwa binary hasilnya tidak menautkan library tersebut (mis. `ldd` atau `cargo tree -p ysettings-helper -e features`).
 
 ## 5. Proses eksternal
 
